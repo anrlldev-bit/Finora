@@ -1,10 +1,12 @@
 package view;
 
 import app.AppContext;
+import java.awt.BorderLayout;
 import java.awt.Dimension;
 import java.util.List;
-import javax.swing.JComboBox;
+import javax.swing.BorderFactory;
 import javax.swing.JLabel;
+import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTextField;
 import javax.swing.event.DocumentEvent;
@@ -15,47 +17,35 @@ import model.TransactionFactory;
 import model.Wallet;
 
 class TransactionPanel extends BasePanel {
-    private final JTextField search = new JTextField(16);
-    private final JComboBox<String> type = new JComboBox<>();
-    private final JComboBox<Object> category = new JComboBox<>();
+    private static final String[] SORTS =
+            {"Newest first", "Oldest first", "Highest amount", "Lowest amount", "Title A to Z"};
+
+    private final JTextField search = new JTextField(18);
+    private final FilterDropdown<String> type = new FilterDropdown<>("typeFilter", TransactionDialog::typeLabel);
+    private final FilterDropdown<Category> category = new FilterDropdown<>("categoryFilter",
+            c -> c == null ? "All categories" : c.getName());
+    private final FilterDropdown<String> sort = new FilterDropdown<>("sort", s -> s);
     private final JTextField from = new JTextField(9);
     private final JTextField to = new JTextField(9);
-    private final TransactionTable table = new TransactionTable();
-    private final JLabel summary = Ui.muted(" ");
+    private final TransactionTable table = new TransactionTable(this::edit, this::delete);
+    private final JPanel summary = holder();
+    private final JLabel count = Ui.muted(" ");
     private boolean loading;
 
-    TransactionPanel(AppContext app) {
-        super(app);
+    TransactionPanel(AppContext app, MainFrame frame) {
+        super(app, frame);
         search.setName("search");
-        type.setName("typeFilter");
-        category.setName("categoryFilter");
         from.setName("fromFilter");
         to.setName("toFilter");
-        table.setName("transactionTable");
         search.putClientProperty("JTextField.placeholderText", "Search title or description");
+        search.putClientProperty("JTextField.leadingIcon", Icons.line("search", Theme.muted(), 14));
         from.putClientProperty("JTextField.placeholderText", "YYYY-MM-DD");
         to.putClientProperty("JTextField.placeholderText", "YYYY-MM-DD");
-        type.setRenderer(new TypeRenderer());
         type.addItem(null);
         TransactionFactory.types().forEach(type::addItem);
-
-        Ui.Toolbar filters = new Ui.Toolbar();
-        filters.add(search);
-        filters.add(type);
-        filters.add(category);
-        filters.add(new JLabel("From"));
-        filters.add(from);
-        filters.add(new JLabel("to"));
-        filters.add(to);
-        filters.add(Ui.button("Apply dates", this::reload));
-        filters.add(Ui.button("Clear filters", this::clear));
-
-        Ui.Toolbar actions = new Ui.Toolbar();
-        actions.add(Ui.primary("+ Add transaction",
-                () -> TransactionDialog.open(this, app, null, this::refresh)));
-        actions.add(Ui.button("Edit", this::edit));
-        actions.add(Ui.button("Delete", this::delete));
-        actions.add(Ui.muted("Click a column header to sort."));
+        for (String s : SORTS) {
+            sort.addItem(s);
+        }
 
         search.getDocument().addDocumentListener(new DocumentListener() {
             @Override
@@ -77,21 +67,37 @@ class TransactionPanel extends BasePanel {
         category.addActionListener(e -> autoReload());
         from.addActionListener(e -> autoReload());
         to.addActionListener(e -> autoReload());
-        table.addMouseListener(new java.awt.event.MouseAdapter() {
-            @Override
-            public void mouseClicked(java.awt.event.MouseEvent e) {
-                if (e.getClickCount() == 2) {
-                    Ui.run(TransactionPanel.this, TransactionPanel.this::edit);
-                }
-            }
-        });
+        sort.addActionListener(e -> applySort());
+
+        JPanel filters = Ui.column(Ui.row(search, Ui.inline(type, category, sort)));
+        Ui.add(filters, Ui.row(Ui.inline(Ui.muted("From"), from, Ui.muted("to"), to,
+                Ui.button("Apply dates", this::reload), Ui.button("Clear filters", this::clear)),
+                count), Theme.MD);
 
         JScrollPane scroll = new JScrollPane(table);
-        scroll.setPreferredSize(new Dimension(300, 460));
-        page.addBlock(filters);
-        page.addBlock(actions);
-        page.addBlock(scroll);
-        page.addBlock(summary);
+        scroll.setBorder(BorderFactory.createEmptyBorder());
+        scroll.getViewport().setBackground(Theme.surface());
+        scroll.setPreferredSize(new Dimension(300, 440));
+        Card history = new Card();
+        history.pad(Theme.GAP);
+        history.add(filters, BorderLayout.NORTH);
+        history.add(scroll, BorderLayout.CENTER);
+
+        page.block(Ui.row(Ui.muted("Click a column to sort. Double-click a row to edit."),
+                Ui.inline(new PrimaryButton("Add transaction",
+                        () -> TransactionDialog.open(this, app, null, null, this::changed)))));
+        page.block(summary);
+        page.block(history);
+    }
+
+    @Override
+    String subtitle() {
+        return "Every income and expense, searchable and filterable.";
+    }
+
+    private void changed() {
+        refresh();
+        frame.refreshChrome();
     }
 
     @Override
@@ -99,13 +105,19 @@ class TransactionPanel extends BasePanel {
         loading = true;
         Object selected = category.getSelectedItem();
         category.removeAllItems();
-        category.addItem("All categories");
+        category.addItem(null);
         app.categories().findAll().forEach(category::addItem);
-        if (selected instanceof Category) {
+        if (selected != null) {
             category.setSelectedItem(selected);
         }
         loading = false;
         reload();
+    }
+
+    /** Shows the results of a search started elsewhere. */
+    void search(String keyword) {
+        clear();
+        search.setText(keyword);
     }
 
     private void autoReload() {
@@ -114,16 +126,30 @@ class TransactionPanel extends BasePanel {
         }
     }
 
+    private void applySort() {
+        switch (sort.getSelectedIndex()) {
+            case 1 -> table.sortBy(TransactionTable.DATE, true);
+            case 2 -> table.sortBy(TransactionTable.AMOUNT, false);
+            case 3 -> table.sortBy(TransactionTable.AMOUNT, true);
+            case 4 -> table.sortBy(TransactionTable.TITLE, true);
+            default -> table.sortBy(TransactionTable.DATE, false);
+        }
+    }
+
     private void reload() {
-        Category chosen = category.getSelectedItem() instanceof Category c ? c : null;
-        List<Transaction> rows = app.transactions().search(app.transactions().filter(
-                search.getText(), (String) type.getSelectedItem(), chosen, from.getText(), to.getText()));
+        List<Transaction> rows = app.transactions().search(app.transactions().filter(search.getText(),
+                (String) type.getSelectedItem(), (Category) category.getSelectedItem(),
+                from.getText(), to.getText()));
         table.show(rows, app.settings().user().getCurrency());
         Wallet wallet = new Wallet(rows);
-        summary.setText(rows.isEmpty() ? "No transactions match. Add one or clear the filters."
-                : rows.size() + " transaction(s)   Income " + money(wallet.calculateTotalIncome())
-                        + "   Expenses " + money(wallet.calculateTotalExpense())
-                        + "   Net " + money(wallet.calculateBalance()));
+        count.setText(rows.isEmpty() ? "No transactions match" : rows.size() + " transaction(s)");
+        replace(summary, Layouts.row(700, 1, new int[]{1, 1, 1},
+                new SummaryCard("Total income", money(wallet.calculateTotalIncome()), "down",
+                        Ui.muted("Matching the filters")),
+                new SummaryCard("Total expenses", money(wallet.calculateTotalExpense()), "up",
+                        Ui.muted("Matching the filters")),
+                new SummaryCard(Card.Tone.DARK, "Net balance", money(wallet.calculateBalance()), "wallet",
+                        Ui.label("Income minus expenses", Theme.CAPTION, java.awt.Font.PLAIN, Theme.LIME))));
     }
 
     private void clear() {
@@ -137,28 +163,16 @@ class TransactionPanel extends BasePanel {
         reload();
     }
 
-    private Transaction requireSelection() {
-        Transaction selected = table.selected();
-        if (selected == null) {
-            Ui.error(this, "Select a transaction in the table first.");
-        }
-        return selected;
+    private void edit(Transaction selected) {
+        TransactionDialog.open(this, app, selected, null, this::changed);
     }
 
-    private void edit() {
-        Transaction selected = requireSelection();
-        if (selected != null) {
-            TransactionDialog.open(this, app, selected, this::refresh);
-        }
-    }
-
-    private void delete() {
-        Transaction selected = requireSelection();
-        if (selected != null && Ui.confirm(this, "Delete transaction",
-                "Delete \"" + selected.getTitle() + "\" (" + money(selected.getAmount()) + ")?")) {
+    private void delete(Transaction selected) {
+        if (ModalDialog.confirm(this, "Delete transaction",
+                "Delete \"" + selected.getTitle() + "\" (" + money(selected.getAmount()) + ")?", "Delete")) {
             app.transactions().delete(selected.getId());
-            refresh();
-            Ui.success(this, "Transaction deleted");
+            changed();
+            ToastNotification.success(this, "Transaction deleted");
         }
     }
 }

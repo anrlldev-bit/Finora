@@ -30,6 +30,7 @@ import javax.swing.JOptionPane;
 import javax.swing.JSpinner;
 import javax.swing.JTable;
 import javax.swing.JTextField;
+import javax.swing.MenuSelectionManager;
 import javax.swing.SwingUtilities;
 import model.Category;
 import model.Expense;
@@ -67,16 +68,19 @@ class UiWalkthroughTest {
         });
 
         // Empty states
-        for (String screen : new String[]{"Transactions", "Budgets", "Savings Goals", "Reports", "Dashboard"}) {
+        for (String screen : new String[]{"Transactions", "Budgets", "Savings Goals", "Financial Reports",
+                "Categories", "Dashboard"}) {
             nav(screen);
         }
 
         transactions();
         budgets();
         savings();
+        categories();
         settings();
         seedHistory();
         dashboard();
+        chrome();
         reports();
         screenshots();
 
@@ -87,7 +91,7 @@ class UiWalkthroughTest {
 
     private void transactions() throws Exception {
         nav("Transactions");
-        click("+ Add transaction");
+        click("Add transaction");
         select("Type", Income.TYPE);
         type("Title", "Monthly salary");
         type("Amount", "8.500.000");
@@ -95,7 +99,7 @@ class UiWalkthroughTest {
         press("save");
         assertEquals(1, app.transactions().findAll().size());
 
-        click("+ Add transaction");
+        click("Add transaction");
         type("Title", "Groceries");
         type("Amount", "-5");
         press("save");
@@ -109,10 +113,7 @@ class UiWalkthroughTest {
         press("save");
         assertEquals(2, app.transactions().findAll().size());
 
-        click("Edit");
-        answer("OK"); // nothing selected
-        selectRow("Groceries");
-        click("Edit");
+        rowAction("Groceries", "edit");
         type("Title", "Weekly groceries");
         press("save");
         assertTrue(app.transactions().findAll().stream().anyMatch(t -> t.getTitle().equals("Weekly groceries")));
@@ -133,71 +134,72 @@ class UiWalkthroughTest {
         click("Apply dates");
         assertEquals(0, table().getRowCount());
         click("Clear filters");
-        edt(() -> table().getRowSorter().toggleSortOrder(5));
-        assertEquals("Weekly groceries", table().getValueAt(0, 1));
+        selectByText("sort", "Lowest amount");
+        assertEquals("Weekly groceries", table().getValueAt(0, 0));
+        selectByText("sort", "Highest amount");
+        assertEquals("Monthly salary", table().getValueAt(0, 0));
+        selectByText("sort", "Newest first");
 
-        click("+ Add transaction");
+        click("Add transaction");
         type("Title", "Mistake");
         type("Amount", "1.000");
         press("save");
-        selectRow("Mistake");
-        click("Delete");
-        answer("No");
+        clickTrash("Mistake"); // the icon in the Actions column
+        answer("Cancel");
         assertEquals(3, app.transactions().findAll().size());
-        selectRow("Mistake");
-        click("Delete");
-        answer("Yes");
+        rowAction("Mistake", "delete");
+        answer("confirm");
         assertEquals(2, app.transactions().findAll().size());
     }
 
     private void budgets() throws Exception {
         nav("Budgets");
-        click("+ New budget");
+        click("New budget");
         type("Limit", "5.000.000");
         press("save");
-        click("+ New budget");
+        click("New budget");
         type("Limit", "1");
         press("save");
         assertTrue(dialogText().contains("already exists"), dialogText());
         click("Cancel");
-        click("+ New budget");
+        click("New budget");
         selectByText("Applies to", "Food");
         type("Limit", "500.000");
         press("save");
         assertEquals(2, app.budgets().progress(YearMonth.now()).size());
 
         nav("Transactions");
-        click("+ Add transaction");
+        click("Add transaction");
         type("Title", "Dinner out");
         type("Amount", "200.000");
         selectByText("Category", "Food");
         press("save");
-        answer("No"); // budget warning declined, form stays open
+        answer("Cancel"); // budget warning declined, form stays open
         assertEquals(2, app.transactions().findAll().size());
         press("save");
-        answer("Yes");
+        answer("confirm");
         assertEquals(3, app.transactions().findAll().size());
 
         nav("Budgets");
-        shot("03-budgets");
-        click("Edit"); // first card is the monthly budget
+        click("Edit"); // the first card is the monthly budget
         type("Limit", "6.000.000");
         press("save");
-        assertEquals("6000000.00", app.budgets().progress(YearMonth.now()).get(0).budget().getLimit().toPlainString());
-        click("‹", "previousMonth");
-        click("This month");
-        click("+ New budget");
+        assertEquals("6000000.00", app.budgets().progress(YearMonth.now()).get(0).budget().getLimit()
+                .toPlainString());
+        click("previousMonth");
+        click("monthLabel");
+        click("New budget");
         selectByText("Applies to", "Shopping");
         type("Limit", "100.000");
         press("save");
         clickNth("Delete", 2); // overall, Food, Shopping
-        answer("Yes");
+        answer("confirm");
         assertEquals(2, app.budgets().progress(YearMonth.now()).size());
     }
 
     private void savings() throws Exception {
         nav("Savings Goals");
-        click("+ New goal");
+        click("New goal");
         type("Goal name", "New laptop");
         type("Target amount", "12.000.000");
         type("Current amount", "1.000.000");
@@ -213,15 +215,33 @@ class UiWalkthroughTest {
         click("Edit");
         type("Description", "For university work");
         press("save");
-        click("+ New goal");
+        click("New goal");
         type("Goal name", "Temporary");
         type("Target amount", "10.000");
         press("save");
         assertEquals(2, app.savings().findAll().size());
-        // The temporary goal has the same deadline and a later id, so it is the second card.
+        // Same deadline and a later id, so the temporary goal is the second card.
         clickNth("Delete", 1);
-        answer("Yes");
+        answer("confirm");
         assertEquals(1, app.savings().findAll().size());
+    }
+
+    private void categories() throws Exception {
+        nav("Categories");
+        click("New category");
+        type("Name", "Pets");
+        click("colour:#EF4444");
+        press("save");
+        assertEquals(16, app.categories().findAll().size());
+        click("edit:Pets");
+        type("Name", "Animals");
+        press("save");
+        click("delete:Animals");
+        answer("confirm");
+        assertEquals(15, app.categories().findAll().size());
+        click("delete:Food"); // in use: must be reassigned
+        click("Cancel");
+        assertEquals(15, app.categories().findAll().size());
     }
 
     private void settings() throws Exception {
@@ -240,25 +260,6 @@ class UiWalkthroughTest {
         edt(() -> combo("currency").setSelectedItem(model.Currency.IDR));
         click("Save preferences");
 
-        click("Add category");
-        type("Name", "Pets");
-        press("Colour");
-        answer("OK");
-        press("save");
-        assertEquals(16, app.categories().findAll().size());
-        selectListItem("categoryList", "Pets");
-        click("Edit category");
-        type("Name", "Animals");
-        press("save");
-        selectListItem("categoryList", "Animals");
-        click("Delete category");
-        answer("Yes");
-        assertEquals(15, app.categories().findAll().size());
-        selectListItem("categoryList", "Food"); // in use: must be reassigned
-        click("Delete category");
-        answer("Cancel");
-        assertEquals(15, app.categories().findAll().size());
-
         click("Add method");
         type("Name", "Voucher");
         press("save");
@@ -268,25 +269,21 @@ class UiWalkthroughTest {
         press("save");
         selectListItem("methodList", "Gift card");
         click("Delete method");
-        answer("Yes");
+        answer("confirm");
         selectListItem("methodList", "Cash");
         click("Delete method");
-        answer("Yes");
+        answer("confirm");
         answer("OK"); // in use
         assertEquals(5, app.settings().paymentMethods().size());
-        click("Delete category");
-        answer("OK"); // list was reloaded, nothing selected
-
-        click("themeToggle", "themeToggle");
+        click("themeToggle");
         assertTrue(app.settings().user().isDarkMode());
-        shot("06-settings-dark");
-        click("themeToggle", "themeToggle");
+        click("themeToggle");
         edt(() -> ((JCheckBox) find("darkMode")).setSelected(true));
         click("Save preferences");
         assertTrue(Theme.isDark());
         edt(() -> ((JCheckBox) find("darkMode")).setSelected(false));
         click("Save preferences");
-        click("profile", "profile");
+        click("avatar");
     }
 
     /** Sample records for the screenshots only; they live in the temporary database. */
@@ -314,36 +311,60 @@ class UiWalkthroughTest {
 
     private void dashboard() throws Exception {
         nav("Dashboard");
-        click("‹", "previousMonth");
-        click("›", "nextMonth");
-        click("This month");
-        edt(() -> combo("period").setSelectedItem("All time"));
-        edt(() -> combo("period").setSelectedItem("Custom range"));
+        click("previousMonth");
+        click("nextMonth");
+        click("monthLabel");
+        selectByText("period", "All time");
+        selectByText("period", "Custom range");
         type("dashboardFrom", "nope");
         click("Apply");
         answer("OK");
         type("dashboardFrom", LocalDate.now().minusMonths(2).toString());
         click("Apply");
-        edt(() -> combo("period").setSelectedItem("Selected month"));
+        selectByText("period", "Selected month");
+        edt(() -> combo("range").setSelectedItem(12));
+        edt(() -> combo("range").setSelectedItem(6));
+
         int before = app.transactions().findAll().size();
-        click("+ Quick add transaction");
+        click("Add expense");
         type("Title", "Coffee");
         type("Amount", "35.000");
         selectByText("Category", "Food");
         press("save");
         if (!dialogs().isEmpty()) {
-            answer("Yes");
+            answer("confirm");
         }
         assertEquals(before + 1, app.transactions().findAll().size());
-        click("View all transactions");
+        for (String button : new String[]{"Add income", "Create budget", "Add savings goal"}) {
+            nav("Dashboard");
+            click(button);
+            click("Cancel");
+        }
+        for (String button : new String[]{"View all", "Manage budgets", "Open reports"}) {
+            nav("Dashboard");
+            click(button);
+        }
+    }
+
+    /** Header and sidebar controls. */
+    private void chrome() throws Exception {
+        nav("Dashboard");
+        click("Notifications");
+        assertTrue(MenuSelectionManager.defaultManager().getSelectedPath().length > 0, "no notification menu");
+        edt(() -> MenuSelectionManager.defaultManager().clearSelectedPath());
+        click("logout");
+        answer("Cancel");
+        click("logout");
+        answer("confirm");
+        click("continue");
+        assertTrue(find("nav:Dashboard").isShowing());
     }
 
     private void reports() throws Exception {
-        nav("Reports");
+        nav("Financial Reports");
         edt(() -> combo("reportMonth").setSelectedItem(YearMonth.now().minusMonths(1).getMonth()));
         edt(() -> combo("reportYear").setSelectedItem(YearMonth.now().minusMonths(1).getYear()));
-        edt(() -> combo("reportMonth").setSelectedItem(YearMonth.now().getMonth()));
-        edt(() -> combo("reportYear").setSelectedItem(YearMonth.now().getYear()));
+        click("monthLabel");
         click("Export CSV");
         File target = directory.resolve("export-test").toFile();
         edt(() -> {
@@ -360,18 +381,28 @@ class UiWalkthroughTest {
     }
 
     private void screenshots() throws Exception {
+        edt(() -> frame.setSize(1440, 900));
         String[][] screens = {{"Dashboard", "01-dashboard"}, {"Transactions", "02-transactions"},
-            {"Savings Goals", "04-savings"}, {"Reports", "05-reports"}};
+            {"Budgets", "03-budgets"}, {"Savings Goals", "04-savings"}, {"Financial Reports", "05-reports"},
+            {"Categories", "06-categories"}, {"Settings", "07-settings"}};
         for (String[] screen : screens) {
             nav(screen[0]);
             shot(screen[1]);
         }
+        edt(() -> frame.setSize(1440, 1500));
         nav("Dashboard");
-        edt(() -> frame.setSize(1280, 1750));
-        click("themeToggle", "themeToggle");
-        shot("08-dashboard-dark-full");
-        edt(() -> frame.setSize(920, 620));
-        shot("09-minimum-size");
+        shot("08-dashboard-full");
+        nav("Financial Reports");
+        shot("09-reports-full");
+        click("themeToggle");
+        nav("Dashboard");
+        shot("10-dashboard-dark");
+        edt(() -> frame.setSize(1440, 900));
+        nav("Transactions");
+        shot("11-transactions-dark");
+        edt(() -> frame.setSize(1100, 680));
+        nav("Dashboard");
+        shot("12-minimum-size");
     }
 
     // ---- driver ----
@@ -472,7 +503,11 @@ class UiWalkthroughTest {
 
     private void answer(String text) throws Exception {
         assertTrue(!dialogs().isEmpty(), "Expected a dialog to answer with " + text);
-        AbstractButton button = first(dialogs().get(0), AbstractButton.class, b -> text.equals(b.getText()));
+        List<AbstractButton> all = new ArrayList<>();
+        collect(dialogs().get(0), AbstractButton.class, b -> true, all);
+        AbstractButton button = all.stream().filter(b -> text.equals(b.getName()) || text.equals(b.getText())).findFirst().orElseThrow(
+                () -> new AssertionError("No button " + text + " in " + dialogs().get(0).getTitle() + " "
+                        + dialogs().size() + ": " + all.stream().map(AbstractButton::getText).toList()));
         SwingUtilities.invokeLater(button::doClick);
         settle();
     }
@@ -521,17 +556,33 @@ class UiWalkthroughTest {
         return (JTable) find("transactionTable");
     }
 
-    private void selectRow(String title) throws Exception {
-        JTable table = table();
-        edt(() -> {
-            for (int row = 0; row < table.getRowCount(); row++) {
-                if (title.equals(table.getValueAt(row, 1))) {
-                    table.setRowSelectionInterval(row, row);
-                    return;
-                }
+    private int rowOf(JTable table, String title) {
+        for (int row = 0; row < table.getRowCount(); row++) {
+            if (title.equals(table.getValueAt(row, 0))) {
+                return row;
             }
-            throw new AssertionError("No row " + title);
+        }
+        throw new AssertionError("No row " + title);
+    }
+
+    /** Selects a row and runs its keyboard action (Enter or Delete). */
+    private void rowAction(String title, String action) throws Exception {
+        JTable table = table();
+        edt(() -> table.setRowSelectionInterval(rowOf(table, title), rowOf(table, title)));
+        SwingUtilities.invokeLater(() -> table.getActionMap().get(action)
+                .actionPerformed(new java.awt.event.ActionEvent(table, 0, action)));
+        settle();
+    }
+
+    private void clickTrash(String title) throws Exception {
+        JTable table = table();
+        SwingUtilities.invokeLater(() -> {
+            java.awt.Rectangle cell = table.getCellRect(rowOf(table, title), 5, true);
+            table.dispatchEvent(new java.awt.event.MouseEvent(table, java.awt.event.MouseEvent.MOUSE_CLICKED,
+                    System.currentTimeMillis(), 0, cell.x + cell.width - 20, cell.y + cell.height / 2, 1, false,
+                    java.awt.event.MouseEvent.BUTTON1));
         });
+        settle();
     }
 
     private void selectListItem(String name, String text) throws Exception {

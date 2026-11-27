@@ -109,6 +109,7 @@ package service {
   class CategoryService
   class ReportService
   class SettingsService
+  class NotificationService
 }
 
 package repository {
@@ -133,6 +134,7 @@ package view {
   class SavingsPanel
   class ReportPanel
   class SettingsPanel
+  class CategoryPanel
 }
 
 package app {
@@ -200,4 +202,7 @@ BasePanel <|-- BudgetPanel
 BasePanel <|-- SavingsPanel
 BasePanel <|-- ReportPanel
 BasePanel <|-- SettingsPanel
+BasePanel <|-- CategoryPanel
+NotificationService --> BudgetService
+NotificationService --> SavingsService
 @enduml

@@ -5,7 +5,6 @@ import exception.BudgetExceededException;
 import java.awt.Component;
 import java.time.LocalDate;
 import java.time.YearMonth;
-import javax.swing.JComboBox;
 import javax.swing.JTextField;
 import model.Category;
 import model.Expense;
@@ -21,28 +20,38 @@ final class TransactionDialog {
     private TransactionDialog() {
     }
 
-    /** Opens the dialog; existing is null when adding. onSaved runs after a successful save. */
-    static void open(Component parent, AppContext app, Transaction existing, Runnable onSaved) {
-        FormDialog dialog = new FormDialog(parent, existing == null ? "Add transaction" : "Edit transaction");
+    static String typeLabel(String code) {
+        return code == null ? "All types"
+                : code.charAt(0) + code.substring(1).toLowerCase(java.util.Locale.ROOT);
+    }
 
-        JComboBox<String> type = new JComboBox<>(TransactionFactory.types().toArray(new String[0]));
-        type.setRenderer(new TypeRenderer());
+    /** existing is null when adding; startType preselects a type for new records. */
+    static void open(Component parent, AppContext app, Transaction existing, String startType,
+                     Runnable onSaved) {
+        ModalDialog dialog = new ModalDialog(parent,
+                existing == null ? "Add transaction" : "Edit transaction");
+
+        FilterDropdown<String> type = new FilterDropdown<>("Type", TransactionDialog::typeLabel);
+        TransactionFactory.types().forEach(type::addItem);
         JTextField title = new JTextField(24);
         JTextField amount = new JTextField();
         amount.putClientProperty("JTextField.placeholderText",
                 "e.g. " + app.settings().user().getCurrency().example());
-        JComboBox<Category> category = new JComboBox<>();
+        FilterDropdown<Category> category = new FilterDropdown<>("Category",
+                c -> c == null ? "" : c.getName());
         JTextField date = new JTextField(LocalDate.now().toString());
         date.putClientProperty("JTextField.placeholderText", "YYYY-MM-DD");
-        JComboBox<PaymentMethod> method = new JComboBox<>(
-                app.settings().paymentMethods().toArray(new PaymentMethod[0]));
+        FilterDropdown<PaymentMethod> method = new FilterDropdown<>("Payment method",
+                m -> m == null ? "" : m.getName());
+        app.settings().paymentMethods().forEach(method::addItem);
         JTextField description = new JTextField();
 
         Runnable loadCategories = () -> {
             category.removeAllItems();
             app.categories().findByType((String) type.getSelectedItem()).forEach(category::addItem);
         };
-        type.setSelectedItem(existing == null ? Expense.TYPE : existing.getTransactionType());
+        type.setSelectedItem(existing != null ? existing.getTransactionType()
+                : startType != null ? startType : Expense.TYPE);
         loadCategories.run();
         type.addActionListener(e -> Ui.run(dialog, loadCategories));
 
@@ -71,7 +80,8 @@ final class TransactionDialog {
             try {
                 app.transactions().save(t, false);
             } catch (BudgetExceededException e) {
-                if (!Ui.confirm(dialog, "Budget exceeded", e.getMessage() + "\n\nSave it anyway?")) {
+                if (!ModalDialog.confirm(dialog, "Budget exceeded", e.getMessage() + "\n\nSave it anyway?",
+                        "Save anyway")) {
                     return false;
                 }
                 app.transactions().save(t, true);
@@ -87,12 +97,12 @@ final class TransactionDialog {
         if (t.calculateBalanceImpact().signum() < 0) {
             for (BudgetProgress p : app.budgets().alerts(YearMonth.from(t.getDate()))) {
                 if (p.budget().isOverall() || p.budget().getCategory().equals(t.getCategory())) {
-                    Ui.toast(parent, "Saved. " + p.budget().getName() + ": " + Math.round(p.percent())
-                            + "% used (" + p.status().label() + ")", Theme.warning());
+                    ToastNotification.warning(parent, "Saved. " + p.budget().getName() + " is at "
+                            + Math.round(p.percent()) + "% (" + p.status().label() + ")");
                     return;
                 }
             }
         }
-        Ui.success(parent, "Transaction saved");
+        ToastNotification.success(parent, "Transaction saved");
     }
 }

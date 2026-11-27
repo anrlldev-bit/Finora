@@ -8,12 +8,19 @@ Finora is a native desktop application for personal finance: income, expenses, b
 
 | Screen | What it does |
 |---|---|
-| Dashboard | Balance, income, expenses, savings, remaining budget, budget warnings, two charts, overview, recent transactions, month selector, date filtering (month, custom range, all time), quick add |
-| Transactions | Add, edit, delete (with confirmation), search, filter by type, category and date, sort by any column |
-| Budgets | One overall and any number of category budgets per month, progress bars, Safe / Warning / Exceeded status, confirmation before overspending |
-| Savings Goals | Create, edit, delete, contribute, progress, remaining amount, deadline |
-| Reports | Month and year filter, income vs expense, category breakdown, spending trend, top categories, savings progress, CSV export |
-| Settings | Name, currency, light/dark mode, warning threshold, over-budget confirmation, categories (icon and colour), payment methods |
+| Dashboard | Four summary cards with month-over-month change, income and expense lines, expense donut, recent transactions, budget overview, quick actions, period filter (month, custom range, all time) |
+| Transactions | Totals, search, filters by type, category and date, sorting, table with edit and delete actions |
+| Budgets | Allocated, spent and remaining; overall and category budgets with Safe / Warning / Exceeded status |
+| Savings Goals | Totals, active and completed goals, goal cards, contributions |
+| Financial Reports | Month and year filter, monthly comparison, income vs expense bars, category donut, spending trend, savings analysis, CSV export |
+| Categories | Create, edit, delete and reassign categories with icon and colour |
+| Settings | Name, currency, light/dark mode, warning threshold, over-budget confirmation, payment methods |
+
+The sidebar holds the account and **Log out**, which hides the data behind a welcome screen (there are no passwords). The header has the month selector, notifications (budget alerts and goal deadlines), theme toggle and avatar.
+
+### Design system
+
+Shared tokens (colour, type, spacing, radius, sizes) live in `view/Theme.java`. Reusable components: `SummaryCard`, `FinancialChartCard`, `TransactionTable`, `BudgetProgressCard`, `SavingsGoalCard`, `NavigationSidebar`, `TopNavigation`, `PrimaryButton`, `IconButton`, `ModalDialog`, `FilterDropdown`, `EmptyState`, `ToastNotification`, all built on the `Card` surface and the layout managers in `Layouts`.
 
 Rules worth knowing:
 
@@ -26,7 +33,7 @@ Rules worth knowing:
 
 ## 3. Technology stack
 
-Java 17+ (developed on JDK 21), Swing, Maven, SQLite through JDBC (`sqlite-jdbc` 3.46.1.3), JFreeChart 1.5.5, FlatLaf 3.5.4, JUnit 5.
+Java 17+ (developed on JDK 21), Swing, Maven, SQLite through JDBC (`sqlite-jdbc` 3.46.1.3), JFreeChart 1.5.5, FlatLaf 3.5.4, Inter font (`flatlaf-fonts-inter` 4.1, SIL Open Font License), JUnit 5.
 
 ## 4. Installation
 
@@ -101,7 +108,7 @@ Transaction (abstract)
 └── Expense   impact = -amount
 ```
 
-`BasePanel` is a second hierarchy: all six screens extend it and override `refresh()`.
+`BasePanel` is a second hierarchy: all seven screens extend it and override `refresh()`.
 
 ### Polymorphism
 
@@ -224,5 +231,5 @@ The data shown is sample data created by the GUI test in a temporary database.
 |---|---|
 | ![Dashboard](docs/screenshots/01-dashboard.png) | ![Transactions](docs/screenshots/02-transactions.png) |
 | ![Budgets](docs/screenshots/03-budgets.png) | ![Savings goals](docs/screenshots/04-savings.png) |
-| ![Reports](docs/screenshots/05-reports.png) | ![Settings, dark](docs/screenshots/06-settings-dark.png) |
-| ![Dashboard, dark](docs/screenshots/08-dashboard-dark-full.png) | ![Minimum window size](docs/screenshots/09-minimum-size.png) |
+| ![Reports](docs/screenshots/05-reports.png) | ![Categories](docs/screenshots/06-categories.png) |
+| ![Settings](docs/screenshots/07-settings.png) | ![Dashboard, dark](docs/screenshots/10-dashboard-dark.png) |

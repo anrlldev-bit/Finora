@@ -65,6 +65,13 @@ public class SQLiteSavingsRepository implements SavingsRepository {
     }
 
     @Override
+    public BigDecimal totalSavedUpTo(LocalDate date) {
+        return Money.fromCents(db.count(
+                "SELECT COALESCE(SUM(amount_cents), 0) FROM savings_contributions WHERE date <= ?",
+                date.toString()));
+    }
+
+    @Override
     public BigDecimal totalSaved() {
         return Money.fromCents(db.count("SELECT COALESCE(SUM(amount_cents), 0) FROM savings_contributions"));
     }

@@ -4,6 +4,12 @@ import java.awt.BasicStroke;
 import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.Font;
+import java.awt.Graphics2D;
+import java.awt.Paint;
+import java.awt.Shape;
+import java.awt.geom.Ellipse2D;
+import java.awt.geom.RectangularShape;
+import java.awt.geom.RoundRectangle2D;
 import java.math.BigDecimal;
 import java.text.DecimalFormat;
 import java.text.NumberFormat;
@@ -18,153 +24,228 @@ import org.jfree.chart.ChartPanel;
 import org.jfree.chart.JFreeChart;
 import org.jfree.chart.StandardChartTheme;
 import org.jfree.chart.axis.NumberAxis;
-import org.jfree.chart.labels.StandardPieSectionLabelGenerator;
+import org.jfree.chart.block.BlockBorder;
 import org.jfree.chart.plot.CategoryPlot;
 import org.jfree.chart.plot.RingPlot;
-import org.jfree.chart.plot.XYPlot;
 import org.jfree.chart.renderer.category.BarRenderer;
+import org.jfree.chart.renderer.category.LineAndShapeRenderer;
 import org.jfree.chart.renderer.category.StandardBarPainter;
+import org.jfree.chart.ui.RectangleEdge;
+import org.jfree.chart.ui.RectangleInsets;
 import org.jfree.data.category.DefaultCategoryDataset;
 import org.jfree.data.general.DefaultPieDataset;
-import org.jfree.data.xy.XYSeries;
-import org.jfree.data.xy.XYSeriesCollection;
 import model.Category;
+import model.SavingsGoal;
 import service.ReportService.MonthTotal;
 
-/** Builds themed JFreeChart panels from data supplied by the services. */
+/** Themed JFreeChart panels built from data supplied by the services. */
 final class Charts {
 
     private Charts() {
     }
 
-    static JComponent incomeVsExpense(List<MonthTotal> totals) {
-        if (totals.stream().allMatch(t -> t.income().signum() == 0 && t.expense().signum() == 0)) {
-            return Ui.emptyState("No data to chart", "Add transactions to compare income and expenses.");
-        }
+    private static boolean empty(List<MonthTotal> totals) {
+        return totals.stream().allMatch(t -> t.income().signum() == 0 && t.expense().signum() == 0);
+    }
+
+    private static DefaultCategoryDataset monthly(List<MonthTotal> totals) {
         DefaultCategoryDataset data = new DefaultCategoryDataset();
         for (MonthTotal total : totals) {
             String month = total.month().getMonth().getDisplayName(TextStyle.SHORT, Locale.ENGLISH);
             data.addValue(total.income(), "Income", month);
             data.addValue(total.expense(), "Expense", month);
         }
-        JFreeChart chart = ChartFactory.createBarChart(null, null, null, data);
-        CategoryPlot plot = style(chart, chart.getCategoryPlot());
-        BarRenderer bars = (BarRenderer) plot.getRenderer();
-        bars.setBarPainter(new StandardBarPainter());
-        bars.setShadowVisible(false);
-        bars.setItemMargin(0.05);
-        bars.setSeriesPaint(0, Theme.income());
-        bars.setSeriesPaint(1, Theme.expense());
-        return panel(chart);
+        return data;
     }
 
-    static JComponent spendingTrend(List<Map.Entry<LocalDate, BigDecimal>> points) {
+    /** Income and expense lines; the last (selected) month carries a large marker. */
+    static JComponent activity(List<MonthTotal> totals) {
+        if (empty(totals)) {
+            return new EmptyState("No activity yet", "Add a transaction to see income and expenses.");
+        }
+        DefaultCategoryDataset data = monthly(totals);
+        JFreeChart chart = ChartFactory.createLineChart(null, null, null, data);
+        CategoryPlot plot = style(chart);
+        LineAndShapeRenderer lines = new LineAndShapeRenderer(true, true) {
+            @Override
+            public Shape getItemShape(int row, int column) {
+                double d = column == data.getColumnCount() - 1 ? 11 : 6;
+                return new Ellipse2D.Double(-d / 2, -d / 2, d, d);
+            }
+
+            @Override
+            public Paint getItemFillPaint(int row, int column) {
+                boolean last = column == data.getColumnCount() - 1;
+                return last && row == 0 ? Theme.LIME : last ? Theme.EXPENSE_FILL : Theme.surface();
+            }
+        };
+        lines.setSeriesPaint(0, Theme.incomeLine());
+        lines.setSeriesPaint(1, Theme.EXPENSE_FILL);
+        for (int i = 0; i < 2; i++) {
+            lines.setSeriesStroke(i, new BasicStroke(2.6f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+        }
+        lines.setUseFillPaint(true);
+        lines.setDrawOutlines(true);
+        lines.setUseOutlinePaint(false);
+        lines.setDefaultToolTipGenerator((set, row, column) -> set.getRowKey(row) + " "
+                + set.getColumnKey(column) + ": " + number(set.getValue(row, column)));
+        plot.setRenderer(lines);
+        return panel(chart, 250);
+    }
+
+    /** Rounded income and expense bars per month. */
+    static JComponent comparison(List<MonthTotal> totals) {
+        if (empty(totals)) {
+            return new EmptyState("Nothing to compare", "Add transactions to compare months.");
+        }
+        JFreeChart chart = ChartFactory.createBarChart(null, null, null, monthly(totals));
+        CategoryPlot plot = style(chart);
+        BarRenderer bars = rounded(plot);
+        bars.setSeriesPaint(0, Theme.incomeLine());
+        bars.setSeriesPaint(1, Theme.EXPENSE_FILL);
+        return panel(chart, 250);
+    }
+
+    /** Running total of spending through the month. */
+    static JComponent trend(List<Map.Entry<LocalDate, BigDecimal>> points) {
         if (points.stream().allMatch(p -> p.getValue().signum() == 0)) {
-            return Ui.emptyState("No spending this month", "The trend appears after the first expense.");
+            return new EmptyState("No spending this month", "The trend appears after the first expense.");
         }
-        XYSeries series = new XYSeries("Total spent");
+        DefaultCategoryDataset data = new DefaultCategoryDataset();
         for (Map.Entry<LocalDate, BigDecimal> point : points) {
-            series.add(point.getKey().getDayOfMonth(), point.getValue());
+            data.addValue(point.getValue(), "Spent", Integer.valueOf(point.getKey().getDayOfMonth()));
         }
-        JFreeChart chart = ChartFactory.createXYLineChart(null, "Day of month", null,
-                new XYSeriesCollection(series));
-        StandardChartTheme.createLegacyTheme().apply(chart);
-        chart.setBackgroundPaint(Theme.surface());
-        XYPlot plot = chart.getXYPlot();
-        plot.setBackgroundPaint(Theme.surface());
-        plot.setOutlineVisible(false);
-        plot.setRangeGridlinePaint(Theme.border());
-        plot.setDomainGridlinesVisible(false);
-        NumberAxis days = (NumberAxis) plot.getDomainAxis();
-        days.setStandardTickUnits(NumberAxis.createIntegerTickUnits());
-        days.setRange(1, points.size());
-        styleAxis(days);
-        styleAxis((NumberAxis) plot.getRangeAxis());
-        ((NumberAxis) plot.getRangeAxis()).setNumberFormatOverride(compact());
-        plot.getRenderer().setSeriesPaint(0, Theme.expense());
-        plot.getRenderer().setSeriesStroke(0, new BasicStroke(2.5f));
-        styleLegend(chart);
-        return panel(chart);
-    }
-
-    private static void styleAxis(NumberAxis axis) {
-        Font font = new Font("Segoe UI", Font.PLAIN, 11);
-        axis.setTickLabelPaint(Theme.muted());
-        axis.setTickLabelFont(font);
-        axis.setLabelPaint(Theme.muted());
-        axis.setLabelFont(font);
-    }
-
-    private static NumberFormat compact() {
-        NumberFormat format = NumberFormat.getCompactNumberInstance(Locale.US, NumberFormat.Style.SHORT);
-        format.setMaximumFractionDigits(1);
-        return format;
-    }
-
-    static JComponent expenseDistribution(List<Map.Entry<Category, BigDecimal>> entries) {
-        if (entries.isEmpty()) {
-            return Ui.emptyState("No expenses in this period", "The distribution appears here.");
+        JFreeChart chart = ChartFactory.createAreaChart(null, null, null, data);
+        CategoryPlot plot = style(chart);
+        // Without this the area slopes down to zero on the last day.
+        ((org.jfree.chart.renderer.category.AreaRenderer) plot.getRenderer())
+                .setEndType(org.jfree.chart.renderer.AreaRendererEndType.LEVEL);
+        plot.getRenderer().setSeriesPaint(0, Theme.isDark() ? new Color(198, 255, 0, 90)
+                : new Color(178, 230, 0, 120));
+        plot.getDomainAxis().setCategoryMargin(0);
+        plot.getDomainAxis().setLowerMargin(0);
+        plot.getDomainAxis().setUpperMargin(0);
+        // Label every fifth day so the axis stays readable.
+        for (int day = 1; day <= points.size(); day++) {
+            if (day != 1 && day % 5 != 0) {
+                plot.getDomainAxis().setTickLabelPaint(Integer.valueOf(day), new Color(0, 0, 0, 0));
+            }
         }
+        plot.getDomainAxis().setMaximumCategoryLabelWidthRatio(4f);
+        chart.removeLegend();
+        return panel(chart, 250);
+    }
+
+    /** Saved against target for each goal. */
+    static JComponent savings(List<SavingsGoal> goals) {
+        if (goals.isEmpty()) {
+            return new EmptyState("No savings goals", "Create a goal to analyse your savings.");
+        }
+        DefaultCategoryDataset data = new DefaultCategoryDataset();
+        for (SavingsGoal goal : goals) {
+            data.addValue(goal.getCurrentAmount(), "Saved", goal.getName());
+            data.addValue(goal.getTargetAmount(), "Target", goal.getName());
+        }
+        JFreeChart chart = ChartFactory.createBarChart(null, null, null, data);
+        CategoryPlot plot = style(chart);
+        BarRenderer bars = rounded(plot);
+        bars.setSeriesPaint(0, Theme.SAVINGS_FILL);
+        bars.setSeriesPaint(1, Theme.isDark() ? new Color(0x3A3A3A) : new Color(0xDDDDE0));
+        bars.setMaximumBarWidth(0.12);
+        return panel(chart, 250);
+    }
+
+    /** Donut without a legend; the caller lists categories next to it. */
+    static JComponent donut(List<Map.Entry<Category, BigDecimal>> entries, int size) {
         DefaultPieDataset<String> data = new DefaultPieDataset<>();
-        for (Map.Entry<Category, BigDecimal> entry : entries) {
-            data.setValue(entry.getKey().getName(), entry.getValue());
-        }
-        JFreeChart chart = ChartFactory.createRingChart(null, data, true, true, false);
+        entries.forEach(e -> data.setValue(e.getKey().getName(), e.getValue()));
+        JFreeChart chart = ChartFactory.createRingChart(null, data, false, true, false);
         chart.setBackgroundPaint(Theme.surface());
+        chart.setPadding(RectangleInsets.ZERO_INSETS);
         RingPlot plot = (RingPlot) chart.getPlot();
         plot.setBackgroundPaint(Theme.surface());
         plot.setOutlineVisible(false);
         plot.setShadowPaint(null);
-        plot.setSectionDepth(0.34);
-        plot.setSeparatorsVisible(false);
+        plot.setSectionDepth(0.28);
+        plot.setSeparatorPaint(Theme.surface());
+        plot.setSeparatorStroke(new BasicStroke(3f));
+        plot.setSeparatorsVisible(true);
+        plot.setSectionOutlinesVisible(false);
         plot.setLabelGenerator(null);
-        plot.setToolTipGenerator((dataset, key) -> key + ": "
-                + new DecimalFormat("#,##0.##").format(dataset.getValue(key)));
-        plot.setLegendLabelGenerator(new StandardPieSectionLabelGenerator(
-                "{0}  {2}", NumberFormat.getNumberInstance(), NumberFormat.getPercentInstance()));
-        for (Map.Entry<Category, BigDecimal> entry : entries) {
-            plot.setSectionPaint(entry.getKey().getName(), Color.decode(entry.getKey().getColor()));
-        }
-        styleLegend(chart);
-        return panel(chart);
+        plot.setToolTipGenerator((set, key) -> key + ": " + number(set.getValue(key)));
+        entries.forEach(e -> plot.setSectionPaint(e.getKey().getName(), Color.decode(e.getKey().getColor())));
+        ChartPanel panel = panel(chart, size);
+        panel.setPreferredSize(new Dimension(size, size));
+        return panel;
     }
 
-    private static CategoryPlot style(JFreeChart chart, CategoryPlot plot) {
+    private static String number(Number value) {
+        return new DecimalFormat("#,##0.##").format(value);
+    }
+
+    private static CategoryPlot style(JFreeChart chart) {
         StandardChartTheme.createLegacyTheme().apply(chart);
+        Font font = Theme.font(Font.PLAIN, 11);
         chart.setBackgroundPaint(Theme.surface());
+        chart.setPadding(RectangleInsets.ZERO_INSETS);
+        CategoryPlot plot = chart.getCategoryPlot();
         plot.setBackgroundPaint(Theme.surface());
         plot.setOutlineVisible(false);
+        plot.setInsets(new RectangleInsets(4, 0, 0, 4));
+        plot.setAxisOffset(RectangleInsets.ZERO_INSETS);
         plot.setRangeGridlinePaint(Theme.border());
-        Font font = new Font("Segoe UI", Font.PLAIN, 11);
+        plot.setRangeGridlineStroke(new BasicStroke(1f));
         plot.getDomainAxis().setTickLabelPaint(Theme.muted());
         plot.getDomainAxis().setTickLabelFont(font);
-        plot.getDomainAxis().setLabelPaint(Theme.muted());
-        plot.getDomainAxis().setLabelFont(font);
+        plot.getDomainAxis().setAxisLineVisible(false);
+        plot.getDomainAxis().setTickMarksVisible(false);
         NumberAxis axis = (NumberAxis) plot.getRangeAxis();
-        styleAxis(axis);
-        axis.setNumberFormatOverride(compact());
-        styleLegend(chart);
+        axis.setTickLabelPaint(Theme.muted());
+        axis.setTickLabelFont(font);
+        axis.setAxisLineVisible(false);
+        axis.setTickMarksVisible(false);
+        NumberFormat compact = NumberFormat.getCompactNumberInstance(Locale.US, NumberFormat.Style.SHORT);
+        compact.setMaximumFractionDigits(1);
+        axis.setNumberFormatOverride(compact);
+        if (chart.getLegend() != null) {
+            chart.getLegend().setBackgroundPaint(Theme.surface());
+            chart.getLegend().setItemPaint(Theme.muted());
+            chart.getLegend().setItemFont(font);
+            chart.getLegend().setFrame(BlockBorder.NONE);
+        }
         return plot;
     }
 
-    private static void styleLegend(JFreeChart chart) {
-        if (chart.getLegend() != null) {
-            chart.getLegend().setBackgroundPaint(Theme.surface());
-            chart.getLegend().setItemPaint(Theme.text());
-            chart.getLegend().setItemFont(new Font("Segoe UI", Font.PLAIN, 11));
-            chart.getLegend().setFrame(org.jfree.chart.block.BlockBorder.NONE);
-        }
+    private static BarRenderer rounded(CategoryPlot plot) {
+        BarRenderer bars = (BarRenderer) plot.getRenderer();
+        bars.setShadowVisible(false);
+        bars.setItemMargin(0.08);
+        plot.getDomainAxis().setCategoryMargin(0.35);
+        bars.setBarPainter(new StandardBarPainter() {
+            @Override
+            public void paintBar(Graphics2D g, BarRenderer renderer, int row, int column,
+                                 RectangularShape bar, RectangleEdge base) {
+                g.setPaint(renderer.getItemPaint(row, column));
+                double arc = Math.min(10, bar.getWidth());
+                g.fill(new RoundRectangle2D.Double(bar.getX(), bar.getY(), bar.getWidth(), bar.getHeight(),
+                        arc, arc));
+            }
+        });
+        bars.setDefaultToolTipGenerator((set, row, column) -> set.getRowKey(row) + " "
+                + set.getColumnKey(column) + ": " + number(set.getValue(row, column)));
+        return bars;
     }
 
-    private static ChartPanel panel(JFreeChart chart) {
+    private static ChartPanel panel(JFreeChart chart, int height) {
         ChartPanel panel = new ChartPanel(chart);
-        panel.setPreferredSize(new Dimension(360, 260));
+        panel.setPreferredSize(new Dimension(320, height));
         panel.setMinimumDrawWidth(0);
         panel.setMinimumDrawHeight(0);
         panel.setMaximumDrawWidth(4000);
         panel.setMaximumDrawHeight(2000);
         panel.setPopupMenu(null);
         panel.setMouseZoomable(false);
+        panel.setOpaque(false);
         return panel;
     }
 }

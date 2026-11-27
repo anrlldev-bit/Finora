@@ -21,6 +21,13 @@ import model.Wallet;
 /** Builds reports and chart series from stored data, and writes exports. */
 public class ReportService {
 
+    /** Figures for one month next to the month before it. */
+    public record Summary(BigDecimal balance, BigDecimal previousBalance,
+                          BigDecimal income, BigDecimal previousIncome,
+                          BigDecimal expense, BigDecimal previousExpense,
+                          BigDecimal saved, BigDecimal previousSaved) {
+    }
+
     public record MonthTotal(YearMonth month, BigDecimal income, BigDecimal expense) {
     }
 
@@ -36,6 +43,20 @@ public class ReportService {
         return new FinancialReport(month,
                 transactions.find(TransactionFilter.between(month.atDay(1), month.atEndOfMonth())),
                 savings.findAll());
+    }
+
+    public Summary summary(YearMonth month) {
+        List<MonthTotal> two = monthlyTotals(month, 2);
+        LocalDate end = month.atEndOfMonth();
+        LocalDate previousEnd = month.minusMonths(1).atEndOfMonth();
+        return new Summary(balanceUpTo(end), balanceUpTo(previousEnd),
+                two.get(1).income(), two.get(0).income(),
+                two.get(1).expense(), two.get(0).expense(),
+                savings.totalSavedUpTo(end), savings.totalSavedUpTo(previousEnd));
+    }
+
+    private BigDecimal balanceUpTo(LocalDate date) {
+        return new Wallet(transactions.find(TransactionFilter.between(null, date))).calculateBalance();
     }
 
     /** Income and expense for count months ending at last, oldest first. */

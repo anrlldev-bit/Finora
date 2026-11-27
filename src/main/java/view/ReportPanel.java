@@ -1,9 +1,6 @@
 package view;
 
 import app.AppContext;
-import java.awt.BorderLayout;
-import java.awt.Dimension;
-import java.awt.Font;
 import java.awt.GridLayout;
 import java.io.File;
 import java.math.BigDecimal;
@@ -12,140 +9,118 @@ import java.time.Month;
 import java.time.Year;
 import java.time.YearMonth;
 import java.time.format.TextStyle;
-import java.util.List;
 import java.util.Locale;
-import java.util.Map;
 import java.util.concurrent.ExecutionException;
-import javax.swing.DefaultListCellRenderer;
 import javax.swing.JButton;
-import javax.swing.JComboBox;
-import javax.swing.JComponent;
 import javax.swing.JFileChooser;
-import javax.swing.JList;
 import javax.swing.JPanel;
 import javax.swing.JProgressBar;
 import javax.swing.SwingWorker;
-import model.Category;
 import model.FinancialReport;
-import model.Money;
 import model.SavingsGoal;
+import service.ReportService.Summary;
 
 class ReportPanel extends BasePanel {
-    private final JComboBox<Month> month = new JComboBox<>(Month.values());
-    private final JComboBox<Integer> year = new JComboBox<>();
+    private final FilterDropdown<Month> month = new FilterDropdown<>("reportMonth",
+            m -> m.getDisplayName(TextStyle.FULL, Locale.ENGLISH));
+    private final FilterDropdown<Integer> year = new FilterDropdown<>("reportYear", String::valueOf);
     private final JProgressBar loading = new JProgressBar();
-    private final JPanel body = new JPanel(new BorderLayout());
+    private final JPanel body = holder();
     private final JButton export;
+    private boolean syncing;
 
-    ReportPanel(AppContext app) {
-        super(app);
-        month.setName("reportMonth");
-        year.setName("reportYear");
+    ReportPanel(AppContext app, MainFrame frame) {
+        super(app, frame);
+        for (Month m : Month.values()) {
+            month.addItem(m);
+        }
         for (int y = Year.now().getValue() + 1; y >= 2000; y--) {
             year.addItem(y);
         }
-        month.setSelectedItem(YearMonth.now().getMonth());
-        year.setSelectedItem(Year.now().getValue());
-        month.setRenderer(new DefaultListCellRenderer() {
-            @Override
-            public java.awt.Component getListCellRendererComponent(JList<?> list, Object value,
-                    int index, boolean selected, boolean focus) {
-                return super.getListCellRendererComponent(list,
-                        ((Month) value).getDisplayName(TextStyle.FULL, Locale.ENGLISH), index,
-                        selected, focus);
-            }
-        });
-        month.addActionListener(e -> Ui.run(this, this::refresh));
-        year.addActionListener(e -> Ui.run(this, this::refresh));
-        export = Ui.primary("Export CSV", this::export);
+        month.addActionListener(e -> pick());
+        year.addActionListener(e -> pick());
+        export = new PrimaryButton("Export CSV", this::export);
         loading.setIndeterminate(true);
         loading.setVisible(false);
 
-        Ui.Toolbar toolbar = new Ui.Toolbar();
-        toolbar.add(month);
-        toolbar.add(year);
-        toolbar.add(export);
-        toolbar.add(loading);
-        body.setOpaque(false);
-        page.addBlock(toolbar);
-        page.addBlock(body);
+        page.block(Ui.row(Ui.inline(month, year, loading), Ui.inline(export)));
+        page.block(body);
     }
 
-    private YearMonth selected() {
-        return YearMonth.of((Integer) year.getSelectedItem(), (Month) month.getSelectedItem());
+    @Override
+    String subtitle() {
+        return "Analyse income, spending and savings from your records.";
+    }
+
+    private void pick() {
+        if (!syncing) {
+            Ui.run(this, () -> frame.setMonth(
+                    YearMonth.of((Integer) year.getSelectedItem(), (Month) month.getSelectedItem())));
+        }
     }
 
     @Override
     void refresh() {
-        FinancialReport report = app.reports().monthlyReport(selected());
-        Ui.Page sections = new Ui.Page();
+        syncing = true;
+        month.setSelectedItem(frame.month().getMonth());
+        year.setSelectedItem(frame.month().getYear());
+        syncing = false;
+
+        FinancialReport report = app.reports().monthlyReport(frame.month());
+        Summary s = app.reports().summary(frame.month());
+        Layouts.Page sections = new Layouts.Page();
         sections.setBorder(null);
+        sections.block(Layouts.row(900, 2, new int[]{1, 1, 1, 1},
+                new SummaryCard("Monthly income", money(report.getTotalIncome()), "down",
+                        SummaryCard.change(s.income(), s.previousIncome(), true, false)),
+                new SummaryCard("Monthly expenses", money(report.getTotalExpense()), "up",
+                        SummaryCard.change(s.expense(), s.previousExpense(), false, false)),
+                new SummaryCard(Card.Tone.DARK, "Net", money(report.getNet()), "wallet",
+                        Ui.label(report.getTransactions().size() + " transaction(s)", Theme.CAPTION,
+                                java.awt.Font.PLAIN, Theme.LIME)),
+                new SummaryCard("Saved so far", money(s.saved()), "Savings Goals",
+                        SummaryCard.change(s.saved(), s.previousSaved(), true, false))));
 
-        Ui.Grid totals = new Ui.Grid(200, 4);
-        totals.add(total("Income", money(report.getTotalIncome())));
-        totals.add(total("Expenses", money(report.getTotalExpense())));
-        totals.add(total("Net", money(report.getNet())));
-        totals.add(total("Transactions", String.valueOf(report.getTransactions().size())));
-        sections.addBlock(totals);
+        sections.block(Layouts.row(900, 1, new int[]{2, 1},
+                new FinancialChartCard("Income vs expense", "12 months to " + frame.month().format(MONTH), null,
+                        Charts.comparison(app.reports().monthlyTotals(frame.month(), 12))),
+                Card.titled("Expense distribution", "Highest first", null,
+                        breakdown(report.getTopSpending(), 6))));
+        sections.block(Layouts.row(900, 1, new int[]{2, 1},
+                new FinancialChartCard("Spending trend", "Running total through the month", null,
+                        Charts.trend(app.reports().cumulativeSpending(report))),
+                comparisonCard(s)));
 
-        Ui.Grid charts = new Ui.Grid(340, 2);
-        charts.add(Ui.card("Income vs expense, 12 months to " + selected().format(MonthSelector.FORMAT),
-                Charts.incomeVsExpense(app.reports().monthlyTotals(selected(), 12))));
-        charts.add(Ui.card("Expense breakdown by category",
-                Charts.expenseDistribution(report.getTopSpending())));
-        charts.add(Ui.card("Spending trend (running total)",
-                Charts.spendingTrend(app.reports().cumulativeSpending(report))));
-        charts.add(Ui.card("Highest spending categories", topSpending(report)));
-        sections.addBlock(charts);
-        sections.addBlock(Ui.card("Savings progress (current)", savings(report.getGoals())));
+        BigDecimal target = report.getGoals().stream().map(SavingsGoal::getTargetAmount)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        sections.block(new FinancialChartCard("Savings analysis",
+                money(app.savings().totalSaved()) + " saved of " + money(target) + " across all goals", null,
+                Charts.savings(report.getGoals())));
         replace(body, sections);
     }
 
-    private Ui.Card total(String name, String value) {
-        Ui.Card card = new Ui.Card();
-        card.add(Ui.column(Ui.muted(name), Ui.label(value, 19f, Font.BOLD, Theme.text())));
-        return card;
+    private Card comparisonCard(Summary s) {
+        JPanel table = new JPanel(new GridLayout(0, 3, Theme.SM, Theme.GAP));
+        table.setOpaque(false);
+        table.add(Ui.muted(""));
+        table.add(Ui.muted(frame.month().minusMonths(1).format(MONTH)));
+        table.add(Ui.muted(frame.month().format(MONTH)));
+        compare(table, "Income", s.previousIncome(), s.income());
+        compare(table, "Expenses", s.previousExpense(), s.expense());
+        compare(table, "Net", s.previousIncome().subtract(s.previousExpense()),
+                s.income().subtract(s.expense()));
+        return Card.titled("Monthly comparison", "Against the previous month", null, Ui.top(table));
     }
 
-    private JComponent topSpending(FinancialReport report) {
-        List<Map.Entry<Category, BigDecimal>> top = report.getTopSpending();
-        if (top.isEmpty()) {
-            return Ui.emptyState("No expenses this month", "Nothing to rank yet.");
-        }
-        JPanel list = new JPanel(new GridLayout(0, 1, 0, 8));
-        list.setOpaque(false);
-        top.stream().limit(5).forEach(entry -> {
-            double share = Money.percent(entry.getValue(), report.getTotalExpense());
-            var name = Ui.label(entry.getKey().getName() + "  " + money(entry.getValue()) + "  ("
-                    + Math.round(share) + "%)", 13f, Font.PLAIN, Theme.text());
-            name.setIcon(Ui.badge(entry.getKey(), 20));
-            list.add(Ui.column(name, Ui.progress(share, Theme.expense())));
-        });
-        JPanel holder = new JPanel(new BorderLayout());
-        holder.setOpaque(false);
-        holder.add(list, BorderLayout.NORTH);
-        holder.setPreferredSize(new Dimension(320, Math.max(260, list.getPreferredSize().height)));
-        return holder;
+    private void compare(JPanel table, String name, BigDecimal before, BigDecimal now) {
+        table.add(Ui.body(name));
+        table.add(Ui.muted(money(before)));
+        table.add(Ui.label(money(now), Theme.BODY, java.awt.Font.BOLD, Theme.text()));
     }
 
-    private JComponent savings(List<SavingsGoal> goals) {
-        if (goals.isEmpty()) {
-            return Ui.emptyState("No savings goals", "Create goals under Savings Goals.");
-        }
-        JPanel list = new JPanel(new GridLayout(0, 1, 0, 8));
-        list.setOpaque(false);
-        for (SavingsGoal g : goals) {
-            list.add(Ui.column(Ui.label(g.getName() + "  " + money(g.getCurrentAmount()) + " of "
-                    + money(g.getTargetAmount()), 13f, Font.PLAIN, Theme.text()),
-                    Ui.progress(g.getProgressPercent(), Theme.income())));
-        }
-        return list;
-    }
-
-    private void export() {
-        FinancialReport report = app.reports().monthlyReport(selected());
+    void export() {
+        FinancialReport report = app.reports().monthlyReport(frame.month());
         JFileChooser chooser = new JFileChooser();
-        chooser.setName("exportChooser");
         chooser.setSelectedFile(new File(report.getExportFileName()));
         if (chooser.showSaveDialog(this) != JFileChooser.APPROVE_OPTION) {
             return;
@@ -153,8 +128,8 @@ class ReportPanel extends BasePanel {
         File chosen = chooser.getSelectedFile();
         Path file = chosen.getName().toLowerCase(Locale.ROOT).endsWith(".csv")
                 ? chosen.toPath() : Path.of(chosen.getPath() + ".csv");
-        if (file.toFile().exists()
-                && !Ui.confirm(this, "Replace file", file.getFileName() + " already exists. Replace it?")) {
+        if (file.toFile().exists() && !ModalDialog.confirm(this, "Replace file",
+                file.getFileName() + " already exists. Replace it?", "Replace")) {
             return;
         }
         loading.setVisible(true);
@@ -172,11 +147,11 @@ class ReportPanel extends BasePanel {
                 export.setEnabled(true);
                 try {
                     get();
-                    Ui.success(ReportPanel.this, "Report saved to " + file.toAbsolutePath());
+                    ToastNotification.success(ReportPanel.this, "Report saved to " + file.toAbsolutePath());
                 } catch (InterruptedException e) {
                     Thread.currentThread().interrupt();
                 } catch (ExecutionException e) {
-                    Ui.error(ReportPanel.this, e.getCause().getMessage());
+                    ToastNotification.error(ReportPanel.this, e.getCause().getMessage());
                 }
             }
         }.execute();

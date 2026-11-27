@@ -18,4 +18,7 @@ public interface SavingsRepository {
     void addContribution(int goalId, BigDecimal amount, LocalDate date);
 
     BigDecimal totalSaved();
+
+    /** Sum of contributions made on or before the date. */
+    BigDecimal totalSavedUpTo(LocalDate date);
 }

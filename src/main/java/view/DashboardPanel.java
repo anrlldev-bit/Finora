@@ -3,71 +3,72 @@ package view;
 import app.AppContext;
 import java.awt.BorderLayout;
 import java.awt.Color;
-import java.awt.Dimension;
 import java.awt.Font;
 import java.awt.GridLayout;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.YearMonth;
+import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
-import javax.swing.JComboBox;
+import javax.swing.BorderFactory;
+import javax.swing.JButton;
+import javax.swing.JComponent;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
-import javax.swing.JScrollPane;
 import javax.swing.JTextField;
 import model.Category;
-import model.Money;
-import model.SavingsGoal;
+import model.Expense;
+import model.Income;
 import model.Transaction;
 import model.TransactionFilter;
 import model.Wallet;
 import service.BudgetProgress;
 import service.InputParser;
+import service.ReportService.Summary;
 
 class DashboardPanel extends BasePanel {
     private static final String BY_MONTH = "Selected month";
     private static final String CUSTOM = "Custom range";
     private static final String ALL_TIME = "All time";
+    private static final DateTimeFormatter DAY = DateTimeFormatter.ofPattern("d MMM", Locale.ENGLISH);
 
-    private final JComboBox<String> period = new JComboBox<>(new String[]{BY_MONTH, CUSTOM, ALL_TIME});
+    private final FilterDropdown<String> period = new FilterDropdown<>("period", s -> s);
+    private final FilterDropdown<Integer> range = new FilterDropdown<>("range", n -> n + " months");
     private final JTextField from = new JTextField(9);
     private final JTextField to = new JTextField(9);
-    private final JPanel body = new JPanel(new BorderLayout());
-    private YearMonth month = YearMonth.now();
+    private final JPanel dates;
+    private final JPanel body = holder();
 
     DashboardPanel(AppContext app, MainFrame frame) {
-        super(app);
-        period.setName("period");
+        super(app, frame);
+        List.of(BY_MONTH, CUSTOM, ALL_TIME).forEach(period::addItem);
+        range.addItem(6);
+        range.addItem(12);
         from.setName("dashboardFrom");
         to.setName("dashboardTo");
         from.putClientProperty("JTextField.placeholderText", "YYYY-MM-DD");
         to.putClientProperty("JTextField.placeholderText", "YYYY-MM-DD");
-        from.setText(month.atDay(1).toString());
+        from.setText(YearMonth.now().atDay(1).toString());
         to.setText(LocalDate.now().toString());
-
-        Ui.Toolbar toolbar = new Ui.Toolbar();
-        toolbar.add(new MonthSelector(month, value -> {
-            month = value;
-            period.setSelectedItem(BY_MONTH);
-            refresh();
-        }));
-        toolbar.add(period);
-        JPanel range = Ui.buttons(new JLabel("From "), from, new JLabel("to "), to,
-                Ui.button("Apply", this::refresh));
-        range.setVisible(false);
-        toolbar.add(range);
-        toolbar.add(Ui.primary("+ Quick add transaction",
-                () -> TransactionDialog.open(this, app, null, this::refresh)));
-        toolbar.add(Ui.button("View all transactions", () -> frame.navigate("Transactions")));
+        dates = Ui.inline(Ui.muted("From"), from, Ui.muted("to"), to, Ui.button("Apply", this::refresh));
+        dates.setVisible(false);
         period.addActionListener(e -> {
-            range.setVisible(CUSTOM.equals(period.getSelectedItem()));
+            dates.setVisible(CUSTOM.equals(period.getSelectedItem()));
             Ui.run(this, this::refresh);
         });
+        range.addActionListener(e -> Ui.run(this, this::refresh));
 
-        body.setOpaque(false);
-        page.addBlock(toolbar);
-        page.addBlock(body);
+        page.block(Ui.row(dates, Ui.inline(Ui.muted("Show figures for"), period)));
+        page.block(body);
+    }
+
+    @Override
+    String subtitle() {
+        return "Welcome back, " + app.settings().user().getName().split(" ")[0]
+                + ". Here is your financial overview.";
     }
 
     private TransactionFilter selectedPeriod() {
@@ -78,124 +79,132 @@ class DashboardPanel extends BasePanel {
             return TransactionFilter.between(InputParser.date(from.getText(), "From date"),
                     InputParser.date(to.getText(), "To date"));
         }
-        return TransactionFilter.between(month.atDay(1), month.atEndOfMonth());
+        return TransactionFilter.between(frame.month().atDay(1), frame.month().atEndOfMonth());
+    }
+
+    private void changed() {
+        frame.navigate("Dashboard");
+    }
+
+    private void addTransaction(String type) {
+        TransactionDialog.open(this, app, null, type, this::changed);
     }
 
     @Override
     void refresh() {
         List<Transaction> shown = app.transactions().search(selectedPeriod());
         Wallet wallet = new Wallet(shown);
-        BigDecimal balance = app.transactions().totalBalance();
-        BigDecimal saved = app.savings().totalSaved();
-        String label = BY_MONTH.equals(period.getSelectedItem())
-                ? month.format(MonthSelector.FORMAT) : (String) period.getSelectedItem();
-
-        List<BudgetProgress> budgets = app.budgets().progress(month);
-        BudgetProgress overall = budgets.stream().filter(p -> p.budget().isOverall())
-                .findFirst().orElse(null);
-
-        Ui.Page sections = new Ui.Page();
-        sections.setBorder(null);
-
-        Ui.Grid summary = new Ui.Grid(180, 5);
-        summary.add(stat("Total balance", money(balance), "All time", Theme.text()));
-        summary.add(stat("Income", money(wallet.calculateTotalIncome()), label, Theme.income()));
-        summary.add(stat("Expenses", money(wallet.calculateTotalExpense()), label, Theme.expense()));
-        summary.add(stat("Savings", money(saved),
-                money(balance.subtract(saved)) + " still available", Theme.text()));
-        summary.add(overall == null
-                ? stat("Remaining budget", "Not set", "Create one under Budgets", Theme.muted())
-                : stat("Remaining budget", money(overall.remaining()),
-                        overall.status().label() + ", " + Math.round(overall.percent()) + "% used",
-                        BudgetPanel.color(overall.status())));
-        sections.addBlock(summary);
-
-        List<BudgetProgress> alerts = app.budgets().alerts(month);
-        if (!alerts.isEmpty()) {
-            JPanel list = Ui.column();
-            for (BudgetProgress p : alerts) {
-                JLabel warning = Ui.label(p.budget().getName() + ": " + p.status().label() + " ("
-                        + money(p.spent()) + " of " + money(p.budget().getLimit()) + ")",
-                        13f, Font.PLAIN, BudgetPanel.color(p.status()));
-                warning.setIcon(Ui.badge("!", BudgetPanel.color(p.status()), 18));
-                list.add(warning);
-            }
-            sections.addBlock(Ui.card("Budget warnings", list));
-        }
-
-        Ui.Grid charts = new Ui.Grid(340, 2);
-        charts.add(Ui.card("Income vs expense, last 6 months",
-                Charts.incomeVsExpense(app.reports().monthlyTotals(month, 6))));
-        List<Map.Entry<Category, BigDecimal>> spending = new java.util.ArrayList<>(
-                wallet.expensesByCategory().entrySet());
+        List<Map.Entry<Category, BigDecimal>> spending = new ArrayList<>(wallet.expensesByCategory().entrySet());
         spending.sort(Map.Entry.<Category, BigDecimal>comparingByValue().reversed());
-        charts.add(Ui.card("Expense distribution", Charts.expenseDistribution(spending)));
-        sections.addBlock(charts);
 
-        Ui.Grid lower = new Ui.Grid(340, 2);
-        lower.add(Ui.card("Financial overview", overview(wallet, spending)));
-        lower.add(Ui.card("Savings summary", savingsSummary()));
-        sections.addBlock(lower);
-
-        sections.addBlock(Ui.card("Recent transactions", recent(shown)));
+        Layouts.Page sections = new Layouts.Page();
+        sections.setBorder(null);
+        sections.block(summaryCards(wallet));
+        sections.block(Layouts.row(900, 1, new int[]{2, 1}, activity(),
+                Card.titled("Expense breakdown", periodName(), new IconButton("up", "Open reports",
+                        () -> frame.navigate("Financial Reports")), breakdown(spending, 4))));
+        JPanel side = Ui.column(quickActions());
+        Ui.add(side, budgets(), Theme.GAP);
+        sections.block(Layouts.row(900, 1, new int[]{2, 1}, recent(shown), Ui.top(side)));
         replace(body, sections);
     }
 
-    private Ui.Card stat(String title, String value, String note, Color color) {
-        Ui.Card card = new Ui.Card();
-        JLabel amount = Ui.label(value, 20f, Font.BOLD, color);
-        amount.setToolTipText(value);
-        card.add(Ui.column(Ui.muted(title), amount, Ui.muted(note)));
-        return card;
+    private String periodName() {
+        return BY_MONTH.equals(period.getSelectedItem())
+                ? frame.month().format(MONTH) : (String) period.getSelectedItem();
     }
 
-    private JPanel overview(Wallet wallet, List<Map.Entry<Category, BigDecimal>> spending) {
-        BigDecimal income = wallet.calculateTotalIncome();
-        BigDecimal net = wallet.calculateBalance();
-        JPanel grid = new JPanel(new GridLayout(0, 2, 8, 10));
+    private JPanel summaryCards(Wallet wallet) {
+        Summary s = app.reports().summary(frame.month());
+        boolean byMonth = BY_MONTH.equals(period.getSelectedItem());
+        Color light = new Color(0xBDBDBD);
+        JLabel balanceNote = SummaryCard.change(s.balance(), s.previousBalance(), true, true);
+        JLabel savedNote = SummaryCard.change(s.saved(), s.previousSaved(), true, false);
+        JLabel incomeNote = byMonth ? SummaryCard.change(s.income(), s.previousIncome(), true, false)
+                : Ui.muted(periodName());
+        JLabel expenseNote = byMonth ? SummaryCard.change(s.expense(), s.previousExpense(), false, false)
+                : Ui.muted(periodName());
+        balanceNote.setToolTipText("Total balance, all time");
+        if (s.previousBalance().signum() == 0) {
+            balanceNote.setForeground(light);
+        }
+        return Layouts.row(1000, 2, new int[]{1, 1, 1, 1},
+                new SummaryCard(Card.Tone.DARK, "Total balance", money(app.transactions().totalBalance()),
+                        "wallet", balanceNote),
+                new SummaryCard("Total income", money(wallet.calculateTotalIncome()), "down", incomeNote),
+                new SummaryCard("Total expenses", money(wallet.calculateTotalExpense()), "up", expenseNote),
+                new SummaryCard("Total savings", money(app.savings().totalSaved()), "Savings Goals", savedNote));
+    }
+
+    private FinancialChartCard activity() {
+        if (range.getSelectedItem() == null) {
+            range.setSelectedIndex(0);
+        }
+        Summary s = app.reports().summary(frame.month());
+        BigDecimal net = s.income().subtract(s.expense());
+        JLabel compare = Ui.body(frame.month().format(MONTH) + ":  income " + money(s.income())
+                + "   expense " + money(s.expense()) + "   net " + money(net));
+        compare.setForeground(net.signum() >= 0 ? Theme.income() : Theme.expense());
+        return new FinancialChartCard("Financial activity", "Income and expenses by month",
+                Ui.inline(range),
+                Charts.activity(app.reports().monthlyTotals(frame.month(), (Integer) range.getSelectedItem())))
+                .footer(compare);
+    }
+
+    private Card recent(List<Transaction> shown) {
+        JPanel list = Ui.column();
+        for (Transaction t : shown.stream().limit(7).toList()) {
+            JLabel title = Ui.label(t.getTitle(), Theme.BODY, Font.BOLD, Theme.text());
+            boolean income = t.calculateBalanceImpact().signum() > 0;
+            JLabel icon = new JLabel(Icons.category(t.getCategory(), 38));
+            JPanel left = new JPanel(new BorderLayout(Theme.MD, 0));
+            left.setOpaque(false);
+            left.add(icon, BorderLayout.WEST);
+            left.add(Ui.column(title, Ui.muted(t.getCategory().getName() + "  ·  "
+                    + t.getDate().format(DAY))), BorderLayout.CENTER);
+            JLabel amount = Ui.label((income ? "+" : "") + money(t.calculateBalanceImpact()), Theme.BODY,
+                    Font.BOLD, income ? Theme.income() : Theme.expense());
+            amount.setIcon(Icons.line(income ? "down" : "up", amount.getForeground(), 12));
+            JPanel row = Ui.row(left, amount);
+            row.setBorder(BorderFactory.createCompoundBorder(
+                    BorderFactory.createMatteBorder(list.getComponentCount() == 0 ? 0 : 1, 0, 0, 0,
+                            Theme.border()),
+                    BorderFactory.createEmptyBorder(10, 0, 10, 0)));
+            Ui.add(list, row, 0);
+        }
+        JButton all = Ui.button("View all", () -> frame.navigate("Transactions"));
+        return Card.titled("Recent transactions", periodName(), Ui.inline(all), shown.isEmpty()
+                ? new EmptyState("No transactions", "Use Add income or Add expense.") : Ui.top(list));
+    }
+
+    private Card quickActions() {
+        JPanel grid = new JPanel(new GridLayout(2, 2, Theme.SM, Theme.SM));
         grid.setOpaque(false);
-        line(grid, "Net cash flow", money(net));
-        line(grid, "Savings rate", income.signum() == 0 ? "No income yet"
-                : Math.round(Money.percent(net, income)) + "% of income kept");
-        line(grid, "Largest expense", spending.isEmpty() ? "None"
-                : spending.get(0).getKey().getName() + " (" + money(spending.get(0).getValue()) + ")");
-        line(grid, "Available to save", money(app.savings().availableBalance()));
-        return grid;
+        grid.add(new PrimaryButton("Add income", () -> addTransaction(Income.TYPE)));
+        grid.add(new PrimaryButton("Add expense", () -> addTransaction(Expense.TYPE)));
+        grid.add(Ui.button("Create budget",
+                () -> frame.open("Budgets", BudgetPanel.class).create()));
+        grid.add(Ui.button("Add savings goal",
+                () -> frame.open("Savings Goals", SavingsPanel.class).goalDialog(null)));
+        return Card.titled("Quick actions", null, null, Ui.top(grid));
     }
 
-    private void line(JPanel grid, String name, String value) {
-        grid.add(Ui.muted(name));
-        grid.add(Ui.label(value, 13f, Font.BOLD, Theme.text()));
-    }
-
-    private java.awt.Component savingsSummaryRow(SavingsGoal goal) {
-        return Ui.column(
-                Ui.label(goal.getName() + "  " + (long) Math.floor(goal.getProgressPercent()) + "%", 13f,
-                        Font.PLAIN, Theme.text()),
-                Ui.progress(goal.getProgressPercent(), Theme.income()));
-    }
-
-    private javax.swing.JComponent savingsSummary() {
-        List<SavingsGoal> goals = app.savings().findAll();
-        if (goals.isEmpty()) {
-            return Ui.emptyState("No savings goals yet", "Create one under Savings Goals.");
+    private JComponent budgets() {
+        List<BudgetProgress> progress = app.budgets().progress(frame.month());
+        JPanel list = Ui.column();
+        for (BudgetProgress p : progress.stream().limit(3).toList()) {
+            JLabel name = Ui.label(p.budget().getName(), Theme.BODY, Font.BOLD, Theme.text());
+            JLabel left = Ui.label(Math.round(p.percent()) + "%  " + p.status().label(), Theme.CAPTION,
+                    Font.BOLD, BudgetProgressCard.textColor(p.status()));
+            JPanel item = Ui.column(Ui.row(name, left));
+            Ui.add(item, new AnimatedProgress(p.percent(), BudgetProgressCard.fillColor(p.status())), 6);
+            Ui.add(item, Ui.muted(money(p.spent()) + " of " + money(p.budget().getLimit()) + ", "
+                    + (p.remaining().signum() < 0 ? "over by " + money(p.remaining().negate())
+                    : money(p.remaining()) + " left")), 4);
+            Ui.add(list, item, list.getComponentCount() == 0 ? 0 : Theme.GAP);
         }
-        JPanel list = new JPanel(new GridLayout(0, 1, 0, 8));
-        list.setOpaque(false);
-        goals.stream().limit(3).forEach(g -> list.add(savingsSummaryRow(g)));
-        return list;
-    }
-
-    private javax.swing.JComponent recent(List<Transaction> shown) {
-        if (shown.isEmpty()) {
-            return Ui.emptyState("No transactions in this period",
-                    "Use Quick add transaction to record one.");
-        }
-        List<Transaction> latest = shown.stream().limit(8).toList();
-        TransactionTable table = new TransactionTable();
-        table.show(latest, app.settings().user().getCurrency());
-        JScrollPane scroll = new JScrollPane(table);
-        scroll.setPreferredSize(new Dimension(300, 36 + latest.size() * table.getRowHeight()));
-        return scroll;
+        return Card.titled("Budget overview", frame.month().format(MONTH),
+                new IconButton("up", "Manage budgets", () -> frame.navigate("Budgets")),
+                progress.isEmpty() ? new EmptyState("No budgets", "Create one with Create budget.") : Ui.top(list));
     }
 }

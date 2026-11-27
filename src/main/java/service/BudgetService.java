@@ -75,6 +75,20 @@ public class BudgetService {
         return result;
     }
 
+    /** Whole-month figures: the overall budget if set, otherwise the category budgets added up. */
+    public Overview overview(YearMonth month) {
+        List<BudgetProgress> all = progress(month);
+        BigDecimal allocated = all.stream().filter(p -> p.budget().isOverall())
+                .map(p -> p.budget().getLimit()).findFirst()
+                .orElseGet(() -> all.stream().map(p -> p.budget().getLimit())
+                        .reduce(BigDecimal.ZERO, BigDecimal::add));
+        BigDecimal spent = new Wallet(monthTransactions(month)).calculateTotalExpense();
+        return new Overview(allocated, spent, allocated.subtract(spent));
+    }
+
+    public record Overview(BigDecimal allocated, BigDecimal spent, BigDecimal remaining) {
+    }
+
     /** Budgets in WARNING or EXCEEDED state. */
     public List<BudgetProgress> alerts(YearMonth month) {
         return progress(month).stream().filter(p -> p.status() != BudgetStatus.SAFE).toList();

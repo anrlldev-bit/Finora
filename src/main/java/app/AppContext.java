@@ -13,6 +13,7 @@ import repository.SQLiteTransactionRepository;
 import repository.SQLiteUserRepository;
 import service.BudgetService;
 import service.CategoryService;
+import service.NotificationService;
 import service.ReportService;
 import service.SavingsService;
 import service.SettingsService;
@@ -27,6 +28,7 @@ public class AppContext implements AutoCloseable {
     private final SavingsService savings;
     private final ReportService reports;
     private final SettingsService settings;
+    private final NotificationService notifications;
 
     public AppContext(Path databaseFile) {
         database = new DatabaseManager(databaseFile);
@@ -39,6 +41,7 @@ public class AppContext implements AutoCloseable {
         transactions = new TransactionService(transactionRepository, userRepository, budgets);
         categories = new CategoryService(new SQLiteCategoryRepository(database));
         savings = new SavingsService(savingsRepository, transactionRepository, userRepository);
+        notifications = new NotificationService(budgets, savings);
         reports = new ReportService(transactionRepository, savingsRepository);
         settings = new SettingsService(userRepository, new SQLitePaymentMethodRepository(database));
     }
@@ -65,6 +68,10 @@ public class AppContext implements AutoCloseable {
 
     public SettingsService settings() {
         return settings;
+    }
+
+    public NotificationService notifications() {
+        return notifications;
     }
 
     @Override
