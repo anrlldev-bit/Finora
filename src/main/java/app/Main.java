@@ -1,0 +1,37 @@
+package app;
+
+import java.nio.file.Path;
+import javax.swing.JOptionPane;
+import javax.swing.SwingUtilities;
+import view.MainFrame;
+import view.Theme;
+
+public final class Main {
+
+    private Main() {
+    }
+
+    public static void main(String[] args) {
+        // -Dfinora.db=<file> points the app at another database (used for demos and tests).
+        Path file = Path.of(System.getProperty("finora.db",
+                Path.of(System.getProperty("user.home"), ".finora", "finora.db").toString()));
+        Thread.setDefaultUncaughtExceptionHandler((thread, error) -> {
+            error.printStackTrace();
+            SwingUtilities.invokeLater(() -> JOptionPane.showMessageDialog(null,
+                    "Something went wrong: " + error.getMessage(), "Finora", JOptionPane.ERROR_MESSAGE));
+        });
+        SwingUtilities.invokeLater(() -> {
+            try {
+                AppContext context = new AppContext(file);
+                Runtime.getRuntime().addShutdownHook(new Thread(context::close));
+                Theme.apply(context.settings().user().isDarkMode());
+                new MainFrame(context).setVisible(true);
+            } catch (RuntimeException e) {
+                e.printStackTrace();
+                JOptionPane.showMessageDialog(null, e.getMessage(), "Finora could not start",
+                        JOptionPane.ERROR_MESSAGE);
+                System.exit(1);
+            }
+        });
+    }
+}

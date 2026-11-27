@@ -1,0 +1,203 @@
+@startuml Finora
+skinparam classAttributeIconSize 0
+hide empty members
+left to right direction
+
+package model {
+  abstract class Transaction {
+    - id : int
+    - title : String
+    - amount : BigDecimal
+    - category : Category
+    - date : LocalDate
+    - paymentMethod : PaymentMethod
+    - description : String
+    + {abstract} getTransactionType() : String
+    + {abstract} calculateBalanceImpact() : BigDecimal
+    + validate() : void
+  }
+  class Income {
+    + getTransactionType() : String
+    + calculateBalanceImpact() : BigDecimal
+  }
+  class Expense {
+    + getTransactionType() : String
+    + calculateBalanceImpact() : BigDecimal
+  }
+  class TransactionFactory {
+    + {static} register(type, constructor)
+    + {static} create(type) : Transaction
+  }
+  class Category {
+    - id : int
+    - name : String
+    - type : String
+    - icon : String
+    - color : String
+  }
+  class PaymentMethod {
+    - id : int
+    - name : String
+  }
+  class User {
+    - id : int
+    - name : String
+    - currency : Currency
+    - darkMode : boolean
+    - warningThreshold : int
+    - confirmOverBudget : boolean
+  }
+  enum Currency {
+    + format(value) : String
+    + parse(text, field) : BigDecimal
+  }
+  class Budget {
+    - id : int
+    - month : YearMonth
+    - category : Category
+    - limit : BigDecimal
+    + remaining(spent) : BigDecimal
+    + status(spent, threshold) : BudgetStatus
+  }
+  enum BudgetStatus {
+    SAFE
+    WARNING
+    EXCEEDED
+  }
+  class SavingsGoal {
+    - id : int
+    - name : String
+    - targetAmount : BigDecimal
+    - currentAmount : BigDecimal
+    - deadline : LocalDate
+    - description : String
+    + contribute(amount)
+    + getProgressPercent() : double
+  }
+  class Wallet {
+    - transactions : List<Transaction>
+    + calculateBalance() : BigDecimal
+    + calculateTotalIncome() : BigDecimal
+    + calculateTotalExpense() : BigDecimal
+    + expensesByCategory() : Map<Category, BigDecimal>
+  }
+  class FinancialReport {
+    - month : YearMonth
+    - transactions : List<Transaction>
+    - goals : List<SavingsGoal>
+    - wallet : Wallet
+    + exportToCSV() : String
+    + getExportFileName() : String
+  }
+}
+
+package interfaces {
+  interface Exportable
+  interface FinancialCalculation
+  interface TransactionRepository
+  interface CategoryRepository
+  interface BudgetRepository
+  interface SavingsRepository
+  interface UserRepository
+  interface PaymentMethodRepository
+}
+
+package service {
+  class TransactionService
+  class BudgetService
+  class SavingsService
+  class CategoryService
+  class ReportService
+  class SettingsService
+}
+
+package repository {
+  class SQLiteTransactionRepository
+  class SQLiteCategoryRepository
+  class SQLiteBudgetRepository
+  class SQLiteSavingsRepository
+  class SQLiteUserRepository
+  class SQLitePaymentMethodRepository
+}
+
+package database {
+  class DatabaseManager
+}
+
+package view {
+  class MainFrame
+  abstract class BasePanel
+  class DashboardPanel
+  class TransactionPanel
+  class BudgetPanel
+  class SavingsPanel
+  class ReportPanel
+  class SettingsPanel
+}
+
+package app {
+  class Main
+  class AppContext
+}
+
+Transaction <|-- Income
+Transaction <|-- Expense
+TransactionFactory ..> Transaction : creates
+Transaction "*" --> "1" Category
+Transaction "*" --> "1" PaymentMethod
+Budget "*" --> "0..1" Category
+Budget ..> BudgetStatus
+User --> Currency
+Wallet o-- "*" Transaction
+FinancialReport o-- "*" Transaction
+FinancialReport o-- "*" SavingsGoal
+FinancialReport *-- Wallet
+FinancialCalculation <|.. Wallet
+Exportable <|.. FinancialReport
+
+TransactionRepository <|.. SQLiteTransactionRepository
+CategoryRepository <|.. SQLiteCategoryRepository
+BudgetRepository <|.. SQLiteBudgetRepository
+SavingsRepository <|.. SQLiteSavingsRepository
+UserRepository <|.. SQLiteUserRepository
+PaymentMethodRepository <|.. SQLitePaymentMethodRepository
+SQLiteTransactionRepository --> DatabaseManager
+SQLiteCategoryRepository --> DatabaseManager
+SQLiteBudgetRepository --> DatabaseManager
+SQLiteSavingsRepository --> DatabaseManager
+SQLiteUserRepository --> DatabaseManager
+SQLitePaymentMethodRepository --> DatabaseManager
+
+TransactionService --> TransactionRepository
+TransactionService --> UserRepository
+TransactionService --> BudgetService
+BudgetService --> BudgetRepository
+BudgetService --> TransactionRepository
+BudgetService --> UserRepository
+SavingsService --> SavingsRepository
+SavingsService --> TransactionRepository
+SavingsService --> UserRepository
+CategoryService --> CategoryRepository
+ReportService --> TransactionRepository
+ReportService --> SavingsRepository
+ReportService ..> Exportable
+SettingsService --> UserRepository
+SettingsService --> PaymentMethodRepository
+
+Main ..> AppContext
+Main ..> MainFrame
+AppContext *-- TransactionService
+AppContext *-- BudgetService
+AppContext *-- SavingsService
+AppContext *-- CategoryService
+AppContext *-- ReportService
+AppContext *-- SettingsService
+MainFrame --> AppContext
+MainFrame *-- BasePanel
+BasePanel <|-- DashboardPanel
+BasePanel <|-- TransactionPanel
+BasePanel <|-- BudgetPanel
+BasePanel <|-- SavingsPanel
+BasePanel <|-- ReportPanel
+BasePanel <|-- SettingsPanel
+@enduml

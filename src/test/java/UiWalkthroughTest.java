@@ -1,0 +1,579 @@
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import app.AppContext;
+import java.awt.AWTEvent;
+import java.awt.Component;
+import java.awt.Container;
+import java.awt.Toolkit;
+import java.awt.Window;
+import java.awt.event.HierarchyEvent;
+import java.awt.image.BufferedImage;
+import java.io.File;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.time.LocalDate;
+import java.time.YearMonth;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.Predicate;
+import javax.imageio.ImageIO;
+import javax.swing.AbstractButton;
+import javax.swing.JCheckBox;
+import javax.swing.JComboBox;
+import javax.swing.JComponent;
+import javax.swing.JDialog;
+import javax.swing.JFileChooser;
+import javax.swing.JLabel;
+import javax.swing.JList;
+import javax.swing.JOptionPane;
+import javax.swing.JSpinner;
+import javax.swing.JTable;
+import javax.swing.JTextField;
+import javax.swing.SwingUtilities;
+import model.Category;
+import model.Expense;
+import model.Income;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
+import org.junit.jupiter.api.io.TempDir;
+import service.TransactionService;
+import view.MainFrame;
+import view.Theme;
+
+/**
+ * Clicks through the real Swing GUI against a temporary database.
+ * Run with: mvn test -Dfinora.uitest=true
+ * Windows are kept off-screen and never take focus.
+ */
+@EnabledIfSystemProperty(named = "finora.uitest", matches = "true")
+class UiWalkthroughTest {
+    @TempDir
+    Path directory;
+
+    private AppContext app;
+    private MainFrame frame;
+    private final List<Throwable> uncaught = new ArrayList<>();
+
+    @Test
+    void everyScreenAndButtonWorks() throws Exception {
+        keepWindowsOutOfTheWay();
+        Thread.setDefaultUncaughtExceptionHandler((t, e) -> uncaught.add(e));
+        app = new AppContext(directory.resolve("ui.db"));
+        edt(() -> {
+            Theme.apply(false);
+            frame = new MainFrame(app);
+            frame.setVisible(true);
+        });
+
+        // Empty states
+        for (String screen : new String[]{"Transactions", "Budgets", "Savings Goals", "Reports", "Dashboard"}) {
+            nav(screen);
+        }
+
+        transactions();
+        budgets();
+        savings();
+        settings();
+        seedHistory();
+        dashboard();
+        reports();
+        screenshots();
+
+        assertTrue(uncaught.isEmpty(), () -> "Uncaught: " + uncaught);
+        edt(frame::dispose);
+        app.close();
+    }
+
+    private void transactions() throws Exception {
+        nav("Transactions");
+        click("+ Add transaction");
+        select("Type", Income.TYPE);
+        type("Title", "Monthly salary");
+        type("Amount", "8.500.000");
+        selectByText("Category", "Salary");
+        press("save");
+        assertEquals(1, app.transactions().findAll().size());
+
+        click("+ Add transaction");
+        type("Title", "Groceries");
+        type("Amount", "-5");
+        press("save");
+        assertTrue(dialogText().contains("negative"), dialogText());
+        type("Amount", "450.000");
+        type("Date", "2026-02-30");
+        press("save");
+        assertTrue(dialogText().contains("not a real date"), dialogText());
+        type("Date", LocalDate.now().toString());
+        selectByText("Category", "Food");
+        press("save");
+        assertEquals(2, app.transactions().findAll().size());
+
+        click("Edit");
+        answer("OK"); // nothing selected
+        selectRow("Groceries");
+        click("Edit");
+        type("Title", "Weekly groceries");
+        press("save");
+        assertTrue(app.transactions().findAll().stream().anyMatch(t -> t.getTitle().equals("Weekly groceries")));
+
+        edt(() -> ((JTextField) find("search")).setText("weekly"));
+        assertEquals(1, table().getRowCount());
+        click("Clear filters");
+        edt(() -> combo("typeFilter").setSelectedItem(Income.TYPE));
+        assertEquals(1, table().getRowCount());
+        click("Clear filters");
+        edt(() -> selectItemByText(combo("categoryFilter"), "Food"));
+        assertEquals(1, table().getRowCount());
+        click("Clear filters");
+        type("fromFilter", "bad");
+        click("Apply dates");
+        answer("OK");
+        type("fromFilter", LocalDate.now().plusDays(1).toString());
+        click("Apply dates");
+        assertEquals(0, table().getRowCount());
+        click("Clear filters");
+        edt(() -> table().getRowSorter().toggleSortOrder(5));
+        assertEquals("Weekly groceries", table().getValueAt(0, 1));
+
+        click("+ Add transaction");
+        type("Title", "Mistake");
+        type("Amount", "1.000");
+        press("save");
+        selectRow("Mistake");
+        click("Delete");
+        answer("No");
+        assertEquals(3, app.transactions().findAll().size());
+        selectRow("Mistake");
+        click("Delete");
+        answer("Yes");
+        assertEquals(2, app.transactions().findAll().size());
+    }
+
+    private void budgets() throws Exception {
+        nav("Budgets");
+        click("+ New budget");
+        type("Limit", "5.000.000");
+        press("save");
+        click("+ New budget");
+        type("Limit", "1");
+        press("save");
+        assertTrue(dialogText().contains("already exists"), dialogText());
+        click("Cancel");
+        click("+ New budget");
+        selectByText("Applies to", "Food");
+        type("Limit", "500.000");
+        press("save");
+        assertEquals(2, app.budgets().progress(YearMonth.now()).size());
+
+        nav("Transactions");
+        click("+ Add transaction");
+        type("Title", "Dinner out");
+        type("Amount", "200.000");
+        selectByText("Category", "Food");
+        press("save");
+        answer("No"); // budget warning declined, form stays open
+        assertEquals(2, app.transactions().findAll().size());
+        press("save");
+        answer("Yes");
+        assertEquals(3, app.transactions().findAll().size());
+
+        nav("Budgets");
+        shot("03-budgets");
+        click("Edit"); // first card is the monthly budget
+        type("Limit", "6.000.000");
+        press("save");
+        assertEquals("6000000.00", app.budgets().progress(YearMonth.now()).get(0).budget().getLimit().toPlainString());
+        click("‹", "previousMonth");
+        click("This month");
+        click("+ New budget");
+        selectByText("Applies to", "Shopping");
+        type("Limit", "100.000");
+        press("save");
+        clickNth("Delete", 2); // overall, Food, Shopping
+        answer("Yes");
+        assertEquals(2, app.budgets().progress(YearMonth.now()).size());
+    }
+
+    private void savings() throws Exception {
+        nav("Savings Goals");
+        click("+ New goal");
+        type("Goal name", "New laptop");
+        type("Target amount", "12.000.000");
+        type("Current amount", "1.000.000");
+        press("save");
+        assertEquals(1, app.savings().findAll().size());
+        click("Add contribution");
+        type("Amount", "99.000.000");
+        press("save");
+        assertTrue(!dialogText().isBlank());
+        type("Amount", "500.000");
+        press("save");
+        assertEquals("1500000.00", app.savings().totalSaved().toPlainString());
+        click("Edit");
+        type("Description", "For university work");
+        press("save");
+        click("+ New goal");
+        type("Goal name", "Temporary");
+        type("Target amount", "10.000");
+        press("save");
+        assertEquals(2, app.savings().findAll().size());
+        // The temporary goal has the same deadline and a later id, so it is the second card.
+        clickNth("Delete", 1);
+        answer("Yes");
+        assertEquals(1, app.savings().findAll().size());
+    }
+
+    private void settings() throws Exception {
+        nav("Settings");
+        type("profileName", "Demo Student");
+        edt(() -> {
+            ((JSpinner) find("threshold")).setValue(75);
+            ((JCheckBox) find("confirmOverBudget")).setSelected(true);
+        });
+        click("Save preferences");
+        assertEquals("Demo Student", app.settings().user().getName());
+        assertEquals(75, app.settings().user().getWarningThreshold());
+        edt(() -> combo("currency").setSelectedItem(model.Currency.USD));
+        click("Save preferences");
+        assertEquals(model.Currency.USD, app.settings().user().getCurrency());
+        edt(() -> combo("currency").setSelectedItem(model.Currency.IDR));
+        click("Save preferences");
+
+        click("Add category");
+        type("Name", "Pets");
+        press("Colour");
+        answer("OK");
+        press("save");
+        assertEquals(16, app.categories().findAll().size());
+        selectListItem("categoryList", "Pets");
+        click("Edit category");
+        type("Name", "Animals");
+        press("save");
+        selectListItem("categoryList", "Animals");
+        click("Delete category");
+        answer("Yes");
+        assertEquals(15, app.categories().findAll().size());
+        selectListItem("categoryList", "Food"); // in use: must be reassigned
+        click("Delete category");
+        answer("Cancel");
+        assertEquals(15, app.categories().findAll().size());
+
+        click("Add method");
+        type("Name", "Voucher");
+        press("save");
+        selectListItem("methodList", "Voucher");
+        click("Rename method");
+        type("Name", "Gift card");
+        press("save");
+        selectListItem("methodList", "Gift card");
+        click("Delete method");
+        answer("Yes");
+        selectListItem("methodList", "Cash");
+        click("Delete method");
+        answer("Yes");
+        answer("OK"); // in use
+        assertEquals(5, app.settings().paymentMethods().size());
+        click("Delete category");
+        answer("OK"); // list was reloaded, nothing selected
+
+        click("themeToggle", "themeToggle");
+        assertTrue(app.settings().user().isDarkMode());
+        shot("06-settings-dark");
+        click("themeToggle", "themeToggle");
+        edt(() -> ((JCheckBox) find("darkMode")).setSelected(true));
+        click("Save preferences");
+        assertTrue(Theme.isDark());
+        edt(() -> ((JCheckBox) find("darkMode")).setSelected(false));
+        click("Save preferences");
+        click("profile", "profile");
+    }
+
+    /** Sample records for the screenshots only; they live in the temporary database. */
+    private void seedHistory() {
+        for (int back = 5; back >= 0; back--) {
+            LocalDate day = YearMonth.now().minusMonths(back).atDay(3);
+            if (back > 0) {
+                add(Income.TYPE, "Monthly salary", "8.500.000", "Salary", day);
+                add(Expense.TYPE, "Groceries", (800 + back * 90) + "000", "Food", day.plusDays(2));
+                add(Expense.TYPE, "Electricity and water", "620.000", "Bills", day.plusDays(5));
+            }
+            add(Income.TYPE, "Design project", (900 + back * 150) + "000", "Freelance", day.plusDays(8));
+            add(Expense.TYPE, "Train pass", "300.000", "Transportation", day.plusDays(4));
+            add(Expense.TYPE, "Course books", (200 + back * 60) + "000", "Education", day.plusDays(10));
+            add(Expense.TYPE, "Streaming", "159.000", "Subscription", day.plusDays(12));
+        }
+    }
+
+    private void add(String type, String title, String amount, String categoryName, LocalDate date) {
+        Category category = app.categories().findAll().stream()
+                .filter(c -> c.getName().equals(categoryName)).findFirst().orElseThrow();
+        app.transactions().save(app.transactions().build(0, new TransactionService.Form(type, title, amount,
+                category, date.toString(), app.settings().paymentMethods().get(1), "")), true);
+    }
+
+    private void dashboard() throws Exception {
+        nav("Dashboard");
+        click("‹", "previousMonth");
+        click("›", "nextMonth");
+        click("This month");
+        edt(() -> combo("period").setSelectedItem("All time"));
+        edt(() -> combo("period").setSelectedItem("Custom range"));
+        type("dashboardFrom", "nope");
+        click("Apply");
+        answer("OK");
+        type("dashboardFrom", LocalDate.now().minusMonths(2).toString());
+        click("Apply");
+        edt(() -> combo("period").setSelectedItem("Selected month"));
+        int before = app.transactions().findAll().size();
+        click("+ Quick add transaction");
+        type("Title", "Coffee");
+        type("Amount", "35.000");
+        selectByText("Category", "Food");
+        press("save");
+        if (!dialogs().isEmpty()) {
+            answer("Yes");
+        }
+        assertEquals(before + 1, app.transactions().findAll().size());
+        click("View all transactions");
+    }
+
+    private void reports() throws Exception {
+        nav("Reports");
+        edt(() -> combo("reportMonth").setSelectedItem(YearMonth.now().minusMonths(1).getMonth()));
+        edt(() -> combo("reportYear").setSelectedItem(YearMonth.now().minusMonths(1).getYear()));
+        edt(() -> combo("reportMonth").setSelectedItem(YearMonth.now().getMonth()));
+        edt(() -> combo("reportYear").setSelectedItem(YearMonth.now().getYear()));
+        click("Export CSV");
+        File target = directory.resolve("export-test").toFile();
+        edt(() -> {
+            JFileChooser chooser = first(dialogs().get(0), JFileChooser.class, c -> true);
+            chooser.setSelectedFile(target);
+            chooser.approveSelection();
+        });
+        Path csv = directory.resolve("export-test.csv");
+        for (int i = 0; i < 50 && !Files.exists(csv); i++) {
+            Thread.sleep(100);
+        }
+        Thread.sleep(300);
+        assertTrue(Files.readString(csv).contains("Finora monthly report"));
+    }
+
+    private void screenshots() throws Exception {
+        String[][] screens = {{"Dashboard", "01-dashboard"}, {"Transactions", "02-transactions"},
+            {"Savings Goals", "04-savings"}, {"Reports", "05-reports"}};
+        for (String[] screen : screens) {
+            nav(screen[0]);
+            shot(screen[1]);
+        }
+        nav("Dashboard");
+        edt(() -> frame.setSize(1280, 1750));
+        click("themeToggle", "themeToggle");
+        shot("08-dashboard-dark-full");
+        edt(() -> frame.setSize(920, 620));
+        shot("09-minimum-size");
+    }
+
+    // ---- driver ----
+
+    private static void keepWindowsOutOfTheWay() {
+        Toolkit.getDefaultToolkit().addAWTEventListener(event -> {
+            if (event instanceof HierarchyEvent h && h.getComponent() instanceof Window window) {
+                window.setAutoRequestFocus(false);
+                if (!window.isVisible()) {
+                    window.setFocusableWindowState(false);
+                }
+                if (window.getX() > -10000) {
+                    window.setLocation(-20000, 100);
+                }
+            }
+        }, AWTEvent.HIERARCHY_EVENT_MASK);
+    }
+
+    private static void edt(Runnable action) throws Exception {
+        SwingUtilities.invokeAndWait(action);
+        settle();
+    }
+
+    private static void settle() throws Exception {
+        Thread.sleep(80);
+        SwingUtilities.invokeAndWait(() -> {
+        });
+    }
+
+    private static List<JDialog> dialogs() {
+        List<JDialog> open = new ArrayList<>();
+        for (Window w : Window.getWindows()) {
+            if (w instanceof JDialog d && d.isShowing()) {
+                open.add(0, d); // newest first
+            }
+        }
+        return open;
+    }
+
+    private Container scope() {
+        return dialogs().isEmpty() ? frame : dialogs().get(0);
+    }
+
+    private static <T> void collect(Component root, Class<T> type, Predicate<T> test, List<T> found) {
+        if (type.isInstance(root) && root.isShowing() && test.test(type.cast(root))) {
+            found.add(type.cast(root));
+        }
+        if (root instanceof Container container) {
+            for (Component child : container.getComponents()) {
+                collect(child, type, test, found);
+            }
+        }
+    }
+
+    private static <T> T first(Component root, Class<T> type, Predicate<T> test) {
+        List<T> found = new ArrayList<>();
+        collect(root, type, test, found);
+        if (found.isEmpty()) {
+            throw new AssertionError("No matching " + type.getSimpleName() + " on screen");
+        }
+        return found.get(0);
+    }
+
+    private Component find(String name) {
+        try {
+            return first(scope(), JComponent.class, c -> name.equals(c.getName()));
+        } catch (AssertionError e) {
+            throw new AssertionError("Component not found: " + name);
+        }
+    }
+
+    private void nav(String screen) throws Exception {
+        click("nav:" + screen, "nav:" + screen);
+    }
+
+    private void click(String name) throws Exception {
+        click(name, name);
+    }
+
+    /** Clicks without blocking, so modal dialogs can be driven afterwards. */
+    private void click(String label, String name) throws Exception {
+        AbstractButton button = (AbstractButton) find(name);
+        assertTrue(button.isEnabled(), label + " is disabled");
+        SwingUtilities.invokeLater(button::doClick);
+        settle();
+    }
+
+    private void clickNth(String name, int index) throws Exception {
+        List<AbstractButton> found = new ArrayList<>();
+        collect(scope(), AbstractButton.class, b -> name.equals(b.getName()), found);
+        SwingUtilities.invokeLater(found.get(index)::doClick);
+        settle();
+    }
+
+    private void press(String name) throws Exception {
+        click(name, name);
+    }
+
+    private void answer(String text) throws Exception {
+        assertTrue(!dialogs().isEmpty(), "Expected a dialog to answer with " + text);
+        AbstractButton button = first(dialogs().get(0), AbstractButton.class, b -> text.equals(b.getText()));
+        SwingUtilities.invokeLater(button::doClick);
+        settle();
+    }
+
+    private String dialogText() {
+        StringBuilder text = new StringBuilder();
+        if (dialogs().isEmpty()) {
+            return "";
+        }
+        List<JLabel> labels = new ArrayList<>();
+        collect(dialogs().get(0), JLabel.class, l -> l.getText() != null && l.getText().startsWith("<html>"), labels);
+        labels.forEach(l -> text.append(l.getText()));
+        return text.toString();
+    }
+
+    private void type(String name, String value) throws Exception {
+        JTextField field = (JTextField) find(name);
+        edt(() -> field.setText(value));
+    }
+
+    private JComboBox<?> combo(String name) {
+        return (JComboBox<?>) find(name);
+    }
+
+    private void select(String name, Object value) throws Exception {
+        JComboBox<?> box = combo(name);
+        edt(() -> box.setSelectedItem(value));
+    }
+
+    private void selectByText(String name, String text) throws Exception {
+        JComboBox<?> box = combo(name);
+        edt(() -> selectItemByText(box, text));
+    }
+
+    private static void selectItemByText(JComboBox<?> box, String text) {
+        for (int i = 0; i < box.getItemCount(); i++) {
+            if (String.valueOf(box.getItemAt(i)).equals(text)) {
+                box.setSelectedIndex(i);
+                return;
+            }
+        }
+        throw new AssertionError("No item " + text);
+    }
+
+    private JTable table() {
+        return (JTable) find("transactionTable");
+    }
+
+    private void selectRow(String title) throws Exception {
+        JTable table = table();
+        edt(() -> {
+            for (int row = 0; row < table.getRowCount(); row++) {
+                if (title.equals(table.getValueAt(row, 1))) {
+                    table.setRowSelectionInterval(row, row);
+                    return;
+                }
+            }
+            throw new AssertionError("No row " + title);
+        });
+    }
+
+    private void selectListItem(String name, String text) throws Exception {
+        JList<?> list = (JList<?>) find(name);
+        edt(() -> {
+            for (int i = 0; i < list.getModel().getSize(); i++) {
+                if (String.valueOf(list.getModel().getElementAt(i)).equals(text)) {
+                    list.setSelectedIndex(i);
+                    return;
+                }
+            }
+            throw new AssertionError("No list item " + text);
+        });
+    }
+
+    private void shot(String name) throws Exception {
+        Thread.sleep(400);
+        edt(() -> {
+            frame.validate();
+            // Toasts are transient; leave them out of documentation images.
+            for (Component c : frame.getLayeredPane().getComponentsInLayer(javax.swing.JLayeredPane.POPUP_LAYER)) {
+                frame.getLayeredPane().remove(c);
+            }
+        });
+        edt(() -> {
+            JComponent root = frame.getRootPane();
+            // Render at the display scale so text is measured and drawn the same way.
+            double scale = frame.getGraphicsConfiguration().getDefaultTransform().getScaleX();
+            System.out.println("display scale " + scale);
+            BufferedImage image = new BufferedImage((int) (root.getWidth() * scale),
+                    (int) (root.getHeight() * scale), BufferedImage.TYPE_INT_RGB);
+            var g = image.createGraphics();
+            g.scale(scale, scale);
+            root.paint(g);
+            g.dispose();
+            try {
+                File folder = new File("docs/screenshots");
+                folder.mkdirs();
+                ImageIO.write(image, "png", new File(folder, name + ".png"));
+            } catch (java.io.IOException e) {
+                throw new AssertionError(e);
+            }
+        });
+    }
+}
