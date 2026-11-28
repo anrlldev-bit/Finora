@@ -18,7 +18,6 @@ import javax.swing.JButton;
 import javax.swing.JComponent;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
-import javax.swing.JTextField;
 import model.Category;
 import model.Expense;
 import model.Income;
@@ -37,8 +36,8 @@ class DashboardPanel extends BasePanel {
 
     private final FilterDropdown<String> period = new FilterDropdown<>("period", s -> s);
     private final FilterDropdown<Integer> range = new FilterDropdown<>("range", n -> n + " months");
-    private final JTextField from = new JTextField(9);
-    private final JTextField to = new JTextField(9);
+    private final DateField from = new DateField();
+    private final DateField to = new DateField();
     private final JPanel dates;
     private final JPanel body = holder();
 
@@ -49,11 +48,11 @@ class DashboardPanel extends BasePanel {
         range.addItem(12);
         from.setName("dashboardFrom");
         to.setName("dashboardTo");
-        from.putClientProperty("JTextField.placeholderText", "YYYY-MM-DD");
-        to.putClientProperty("JTextField.placeholderText", "YYYY-MM-DD");
+        from.addActionListener(e -> Ui.run(this, this::refresh));
+        to.addActionListener(e -> Ui.run(this, this::refresh));
         from.setText(YearMonth.now().atDay(1).toString());
         to.setText(LocalDate.now().toString());
-        dates = Ui.inline(Ui.muted("From"), from, Ui.muted("to"), to, Ui.button("Apply", this::refresh));
+        dates = Ui.inline(Ui.muted("From"), from, Ui.muted("to"), to);
         dates.setVisible(false);
         period.addActionListener(e -> {
             dates.setVisible(CUSTOM.equals(period.getSelectedItem()));
@@ -61,14 +60,17 @@ class DashboardPanel extends BasePanel {
         });
         range.addActionListener(e -> Ui.run(this, this::refresh));
 
-        page.block(Ui.row(dates, Ui.inline(Ui.muted("Show figures for"), period)));
         page.block(body);
     }
 
     @Override
+    JComponent headerActions() {
+        return period;
+    }
+
+    @Override
     String subtitle() {
-        return "Welcome back, " + app.settings().user().getName().split(" ")[0]
-                + ". Here is your financial overview.";
+        return "Welcome back, " + app.settings().user().getName().split(" ")[0] + ".";
     }
 
     private TransactionFilter selectedPeriod() {
@@ -99,6 +101,9 @@ class DashboardPanel extends BasePanel {
 
         Layouts.Page sections = new Layouts.Page();
         sections.setBorder(null);
+        if (CUSTOM.equals(period.getSelectedItem())) {
+            sections.block(dates);
+        }
         sections.block(summaryCards(wallet));
         sections.block(Layouts.row(900, 1, new int[]{2, 1}, activity(),
                 Card.titled("Expense breakdown", periodName(), new IconButton("up", "Open reports",
@@ -142,13 +147,36 @@ class DashboardPanel extends BasePanel {
         }
         Summary s = app.reports().summary(frame.month());
         BigDecimal net = s.income().subtract(s.expense());
-        JLabel compare = Ui.body(frame.month().format(MONTH) + ":  income " + money(s.income())
-                + "   expense " + money(s.expense()) + "   net " + money(net));
-        compare.setForeground(net.signum() >= 0 ? Theme.income() : Theme.expense());
+        JPanel compare = new JPanel(new GridLayout(1, 3, Theme.MD, 0));
+        compare.setOpaque(false);
+        compare.add(figure("Income in " + frame.month().format(MONTH), money(s.income()), Theme.incomeLine()));
+        compare.add(figure("Expenses", money(s.expense()), Theme.EXPENSE_FILL));
+        compare.add(figure("Net", money(net), net.signum() >= 0 ? Theme.LIME : Theme.EXPENSE_FILL));
         return new FinancialChartCard("Financial activity", "Income and expenses by month",
                 Ui.inline(range),
                 Charts.activity(app.reports().monthlyTotals(frame.month(), (Integer) range.getSelectedItem())))
                 .footer(compare);
+    }
+
+    /** Soft tile with a coloured dot, a caption and an amount. */
+    private static JPanel figure(String caption, String value, Color dot) {
+        JLabel name = Ui.muted(caption);
+        name.setIcon(Icons.text("", dot, Theme.INK, 8));
+        name.setIconTextGap(Theme.SM);
+        JPanel tile = new JPanel(new BorderLayout(0, Theme.XS)) {
+            @Override
+            protected void paintComponent(java.awt.Graphics graphics) {
+                java.awt.Graphics2D g = Icons.smooth(graphics);
+                g.setColor(Theme.soft());
+                g.fillRoundRect(0, 0, getWidth(), getHeight(), 24, 24);
+                g.dispose();
+            }
+        };
+        tile.setOpaque(false);
+        tile.setBorder(BorderFactory.createEmptyBorder(10, 14, 10, 14));
+        tile.add(name, BorderLayout.NORTH);
+        tile.add(Ui.label(value, 17f, Font.BOLD, Theme.text()), BorderLayout.SOUTH);
+        return tile;
     }
 
     private Card recent(List<Transaction> shown) {
@@ -156,7 +184,7 @@ class DashboardPanel extends BasePanel {
         for (Transaction t : shown.stream().limit(7).toList()) {
             JLabel title = Ui.label(t.getTitle(), Theme.BODY, Font.BOLD, Theme.text());
             boolean income = t.calculateBalanceImpact().signum() > 0;
-            JLabel icon = new JLabel(Icons.category(t.getCategory(), 38));
+            JLabel icon = new JLabel(CategoryIcons.tile(t.getCategory(), 38));
             JPanel left = new JPanel(new BorderLayout(Theme.MD, 0));
             left.setOpaque(false);
             left.add(icon, BorderLayout.WEST);
@@ -174,7 +202,7 @@ class DashboardPanel extends BasePanel {
         }
         JButton all = Ui.button("View all", () -> frame.navigate("Transactions"));
         return Card.titled("Recent transactions", periodName(), Ui.inline(all), shown.isEmpty()
-                ? new EmptyState("No transactions", "Use Add income or Add expense.") : Ui.top(list));
+                ? new EmptyState("Transactions", "No transactions", "Use Add income or Add expense.") : Ui.top(list));
     }
 
     private Card quickActions() {
@@ -205,6 +233,6 @@ class DashboardPanel extends BasePanel {
         }
         return Card.titled("Budget overview", frame.month().format(MONTH),
                 new IconButton("up", "Manage budgets", () -> frame.navigate("Budgets")),
-                progress.isEmpty() ? new EmptyState("No budgets", "Create one with Create budget.") : Ui.top(list));
+                progress.isEmpty() ? new EmptyState("Budgets", "No budgets", "Create one with Create budget.") : Ui.top(list));
     }
 }

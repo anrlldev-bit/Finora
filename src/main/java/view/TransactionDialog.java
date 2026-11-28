@@ -39,8 +39,8 @@ final class TransactionDialog {
                 "e.g. " + app.settings().user().getCurrency().example());
         FilterDropdown<Category> category = new FilterDropdown<>("Category",
                 c -> c == null ? "" : c.getName());
-        JTextField date = new JTextField(LocalDate.now().toString());
-        date.putClientProperty("JTextField.placeholderText", "YYYY-MM-DD");
+        DateField date = new DateField();
+        date.setText(LocalDate.now().toString());
         FilterDropdown<PaymentMethod> method = new FilterDropdown<>("Payment method",
                 m -> m == null ? "" : m.getName());
         app.settings().paymentMethods().forEach(method::addItem);

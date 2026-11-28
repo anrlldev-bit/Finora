@@ -63,7 +63,9 @@ public final class Theme {
         UIManager.put("Button.arc", 999);
         UIManager.put("Component.arc", 14);
         UIManager.put("TextComponent.arc", 14);
-        UIManager.put("Component.focusWidth", 1);
+        UIManager.put("Component.focusWidth", 0);
+        UIManager.put("Component.innerFocusWidth", 0);
+        UIManager.put("Component.focusedBorderColor", darkMode ? new Color(0x8CB300) : new Color(0x9BC400));
         UIManager.put("Component.borderColor", border());
         UIManager.put("Button.borderColor", border());
         UIManager.put("Button.background", surface());
@@ -87,6 +89,7 @@ public final class Theme {
         UIManager.put("TableHeader.height", 38);
         UIManager.put("TableHeader.separatorColor", surface());
         UIManager.put("TableHeader.bottomSeparatorColor", border());
+        UIManager.put("PopupMenu.borderCornerRadius", 16);
         FlatLaf.updateUI();
     }
 

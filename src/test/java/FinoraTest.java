@@ -3,6 +3,7 @@ import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import app.Accounts;
 import app.AppContext;
 import exception.BudgetExceededException;
 import exception.CategoryInUseException;
@@ -274,6 +275,72 @@ class FinoraTest {
         assertTrue(csv.contains("\"b, \"\"quoted\"\"\""));
         assertTrue(csv.contains("\"-40000.00\""));
         assertTrue(report.getExportFileName().endsWith(".csv"));
+    }
+
+    @Test
+    void passwordGate() {
+        char[] password = "test-pass-1".toCharArray();
+        assertTrue(!app.auth().hasAccount());
+        assertThrows(ValidationException.class, () -> app.auth().register("A", "abc".toCharArray(),
+                "abc".toCharArray()));
+        assertThrows(ValidationException.class, () -> app.auth().register("A", password,
+                "different".toCharArray()));
+        assertTrue(!app.auth().hasAccount());
+        app.auth().register("Sari", password, password);
+        assertEquals("Sari", app.settings().user().getName());
+        app.close();
+        app = new AppContext(directory.resolve("test.db"));
+        app.auth().login(password);
+        assertThrows(ValidationException.class, () -> app.auth().login("wrong-pass".toCharArray()));
+        assertThrows(ValidationException.class, () -> app.auth().register("B", password, password));
+        char[] next = "test-pass-2".toCharArray();
+        app.auth().changePassword(password, next, next);
+        assertThrows(ValidationException.class, () -> app.auth().login(password));
+        app.auth().login(next);
+    }
+
+    @Test
+    void accountsAreSeparate() throws Exception {
+        char[] one = "test-pass-1".toCharArray();
+        char[] two = "test-pass-2".toCharArray();
+        add(Income.TYPE, "Before accounts", "5.000", "Salary");
+        app.close();
+        try (Accounts accounts = new Accounts(directory.resolve("test.db"))) {
+            assertTrue(!accounts.any());
+            assertThrows(ValidationException.class, () -> accounts.login("Sari", one));
+            // The first account takes over the records that already exist.
+            assertEquals(1, accounts.register("Sari", one, one).transactions().findAll().size());
+            assertThrows(DuplicateDataException.class, () -> accounts.register("sari", two, two));
+            assertThrows(ValidationException.class, () -> accounts.register("Budi", two, one));
+            assertTrue(Files.notExists(directory.resolve("accounts").resolve("account-2.db")));
+            assertTrue(accounts.register("Budi", two, two).transactions().findAll().isEmpty());
+            assertThrows(ValidationException.class, () -> accounts.login("Budi", one));
+            assertThrows(ValidationException.class, () -> accounts.login("Nobody", one));
+            assertEquals(1, accounts.login("SARI", one).transactions().findAll().size());
+            assertTrue(accounts.login("Budi", two).transactions().findAll().isEmpty());
+        }
+        app = new AppContext(directory.resolve("test.db"));
+    }
+
+    @Test
+    void oldDatabaseIsUpgradedWithoutLosingData() throws Exception {
+        Path old = directory.resolve("old.db");
+        try (var c = java.sql.DriverManager.getConnection("jdbc:sqlite:" + old);
+             var s = c.createStatement()) {
+            s.execute("CREATE TABLE users (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL,"
+                    + " currency TEXT NOT NULL, dark_mode INTEGER NOT NULL DEFAULT 0,"
+                    + " warning_threshold INTEGER NOT NULL DEFAULT 80,"
+                    + " confirm_over_budget INTEGER NOT NULL DEFAULT 1)");
+            s.execute("INSERT INTO users(name, currency) VALUES ('Lama', 'IDR')");
+            s.execute("CREATE TABLE categories (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL,"
+                    + " type TEXT NOT NULL, icon TEXT NOT NULL, color TEXT NOT NULL, UNIQUE (name, type))");
+            s.execute("INSERT INTO categories(name, type, icon, color) VALUES ('Food', 'EXPENSE', '☕', '#F97316')");
+        }
+        try (AppContext upgraded = new AppContext(old)) {
+            assertEquals("Lama", upgraded.settings().user().getName());
+            assertTrue(!upgraded.auth().hasAccount());
+            assertEquals("food", upgraded.categories().findAll().get(0).getIcon());
+        }
     }
 
     @Test

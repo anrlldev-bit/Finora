@@ -39,6 +39,11 @@ abstract class BasePanel extends JPanel {
     /** Reloads everything shown from the database. */
     abstract void refresh();
 
+    /** Page controls shown in the header, or null. */
+    javax.swing.JComponent headerActions() {
+        return null;
+    }
+
     /** One line under the page title. */
     abstract String subtitle();
 
@@ -62,7 +67,7 @@ abstract class BasePanel extends JPanel {
     /** Donut with a list of categories, their share and amount. */
     protected JComponent breakdown(List<Map.Entry<Category, BigDecimal>> spending, int rows) {
         if (spending.isEmpty()) {
-            return new EmptyState("No expenses", "Spending by category appears here.");
+            return new EmptyState("Budgets", "No expenses", "Spending by category appears here.");
         }
         BigDecimal total = spending.stream().map(Map.Entry::getValue).reduce(BigDecimal.ZERO, BigDecimal::add);
         JPanel list = Ui.column();

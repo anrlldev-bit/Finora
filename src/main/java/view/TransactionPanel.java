@@ -25,12 +25,16 @@ class TransactionPanel extends BasePanel {
     private final FilterDropdown<Category> category = new FilterDropdown<>("categoryFilter",
             c -> c == null ? "All categories" : c.getName());
     private final FilterDropdown<String> sort = new FilterDropdown<>("sort", s -> s);
-    private final JTextField from = new JTextField(9);
-    private final JTextField to = new JTextField(9);
+    private final DateField from = new DateField();
+    private final DateField to = new DateField();
     private final TransactionTable table = new TransactionTable(this::edit, this::delete);
     private final JPanel summary = holder();
     private final JLabel count = Ui.muted(" ");
     private boolean loading;
+    private final JPanel results = holder();
+    private final JScrollPane scroll = new JScrollPane(table);
+
+    private final javax.swing.JComponent actions;
 
     TransactionPanel(AppContext app, MainFrame frame) {
         super(app, frame);
@@ -39,8 +43,8 @@ class TransactionPanel extends BasePanel {
         to.setName("toFilter");
         search.putClientProperty("JTextField.placeholderText", "Search title or description");
         search.putClientProperty("JTextField.leadingIcon", Icons.line("search", Theme.muted(), 14));
-        from.putClientProperty("JTextField.placeholderText", "YYYY-MM-DD");
-        to.putClientProperty("JTextField.placeholderText", "YYYY-MM-DD");
+        from.putClientProperty("JTextField.placeholderText", "Start date");
+        to.putClientProperty("JTextField.placeholderText", "End date");
         type.addItem(null);
         TransactionFactory.types().forEach(type::addItem);
         for (String s : SORTS) {
@@ -71,28 +75,31 @@ class TransactionPanel extends BasePanel {
 
         JPanel filters = Ui.column(Ui.row(search, Ui.inline(type, category, sort)));
         Ui.add(filters, Ui.row(Ui.inline(Ui.muted("From"), from, Ui.muted("to"), to,
-                Ui.button("Apply dates", this::reload), Ui.button("Clear filters", this::clear)),
+                Ui.button("Clear filters", this::clear)),
                 count), Theme.MD);
 
-        JScrollPane scroll = new JScrollPane(table);
         scroll.setBorder(BorderFactory.createEmptyBorder());
         scroll.getViewport().setBackground(Theme.surface());
         scroll.setPreferredSize(new Dimension(300, 440));
         Card history = new Card();
         history.pad(Theme.GAP);
         history.add(filters, BorderLayout.NORTH);
-        history.add(scroll, BorderLayout.CENTER);
+        history.add(results, BorderLayout.CENTER);
 
-        page.block(Ui.row(Ui.muted("Click a column to sort. Double-click a row to edit."),
-                Ui.inline(new PrimaryButton("Add transaction",
-                        () -> TransactionDialog.open(this, app, null, null, this::changed)))));
+        actions = Ui.inline(new PrimaryButton("Add transaction",
+                () -> TransactionDialog.open(this, app, null, null, this::changed)));
         page.block(summary);
         page.block(history);
     }
 
     @Override
+    javax.swing.JComponent headerActions() {
+        return actions;
+    }
+
+    @Override
     String subtitle() {
-        return "Every income and expense, searchable and filterable.";
+        return "Every income and expense.";
     }
 
     private void changed() {
@@ -141,6 +148,14 @@ class TransactionPanel extends BasePanel {
                 (String) type.getSelectedItem(), (Category) category.getSelectedItem(),
                 from.getText(), to.getText()));
         table.show(rows, app.settings().user().getCurrency());
+        javax.swing.JComponent view = app.transactions().findAll().isEmpty()
+                ? new EmptyState("Transactions", "No transactions yet",
+                        "Use Add transaction to record your first income or expense.")
+                : scroll;
+        view.setPreferredSize(new Dimension(300, 440));
+        if (results.getComponentCount() == 0 || results.getComponent(0) != view) {
+            replace(results, view);
+        }
         Wallet wallet = new Wallet(rows);
         count.setText(rows.isEmpty() ? "No transactions match" : rows.size() + " transaction(s)");
         replace(summary, Layouts.row(700, 1, new int[]{1, 1, 1},

@@ -26,6 +26,7 @@ class TopNavigation extends JPanel {
     private final IconButton bell;
     private final JButton avatar;
     private List<Notice> notices = List.of();
+    private final JPanel pageActions = new JPanel(new java.awt.BorderLayout());
 
     TopNavigation(Consumer<Integer> shiftMonth, Runnable thisMonth, Consumer<String> navigate,
                   Runnable toggleTheme) {
@@ -33,28 +34,31 @@ class TopNavigation extends JPanel {
         setBackground(Theme.background());
         setBorder(BorderFactory.createEmptyBorder(Theme.LG, Theme.XL, Theme.MD, Theme.XL));
 
-        IconButton previous = new IconButton("left", "Previous month", 32, () -> shiftMonth.accept(-1));
+        IconButton previous = new IconButton("left", "Previous month", Theme.CONTROL_HEIGHT, () -> shiftMonth.accept(-1));
         previous.setName("previousMonth");
-        IconButton next = new IconButton("right", "Next month", 32, () -> shiftMonth.accept(1));
+        IconButton next = new IconButton("right", "Next month", Theme.CONTROL_HEIGHT, () -> shiftMonth.accept(1));
         next.setName("nextMonth");
         monthLabel = Ui.button("", thisMonth);
         monthLabel.setName("monthLabel");
         monthLabel.setToolTipText("Back to the current month");
-        monthLabel.setPreferredSize(new Dimension(150, 32));
+        monthLabel.setPreferredSize(new Dimension(150, Theme.CONTROL_HEIGHT));
         monthPill = Ui.inline(previous, monthLabel, next);
 
-        bell = new IconButton("bell", "Notifications", this::showNotices);
+        bell = new IconButton("bell", "Notifications", Theme.CONTROL_HEIGHT, this::showNotices);
         IconButton theme = new IconButton(Theme.isDark() ? "sun" : "moon",
-                Theme.isDark() ? "Light mode" : "Dark mode", toggleTheme);
+                Theme.isDark() ? "Light mode" : "Dark mode", Theme.CONTROL_HEIGHT, toggleTheme);
         theme.setName("themeToggle");
         avatar = new JButton();
         avatar.setName("avatar");
         avatar.putClientProperty("JButton.buttonType", "borderless");
+        avatar.putClientProperty("FlatLaf.style", "margin: 0,0,0,0");
+        avatar.setPreferredSize(new Dimension(Theme.CONTROL_HEIGHT, Theme.CONTROL_HEIGHT));
         avatar.addActionListener(e -> navigate.accept("Settings"));
 
         JPanel actions = new JPanel(new GridBagLayout());
         actions.setOpaque(false);
-        actions.add(Ui.inline(monthPill, bell, theme, avatar));
+        pageActions.setOpaque(false);
+        actions.add(Ui.inline(pageActions, monthPill, bell, theme, avatar));
         add(Ui.column(title, subtitle), java.awt.BorderLayout.CENTER);
         add(actions, java.awt.BorderLayout.EAST);
         this.navigate = navigate;
@@ -63,7 +67,15 @@ class TopNavigation extends JPanel {
     private final Consumer<String> navigate;
 
     void show(String page, String description, YearMonth month, boolean monthMatters,
-              List<Notice> current, String userName) {
+              List<Notice> current, String userName, javax.swing.JComponent extra) {
+        pageActions.removeAll();
+        pageActions.setVisible(extra != null);
+        if (extra != null) {
+            level(extra);
+            pageActions.add(extra);
+        }
+        revalidate();
+        repaint();
         title.setText(page);
         subtitle.setText(description);
         monthLabel.setText(month.format(BasePanel.MONTH));
@@ -96,6 +108,23 @@ class TopNavigation extends JPanel {
                 Theme.isDark() ? Theme.LIME : Theme.INK, Theme.isDark() ? Theme.INK : Theme.LIME, 36));
         avatar.setToolTipText(userName + ": profile and preferences");
         avatar.getAccessibleContext().setAccessibleName("Profile");
+    }
+
+    /** Gives every button and drop-down in the header the same height. */
+    private static void level(java.awt.Component component) {
+        if (component instanceof javax.swing.JComboBox<?> combo) {
+            // Buttons paint 1px inside their bounds for the focus ring; combos do not.
+            combo.setPreferredSize(null);
+            combo.setPreferredSize(new Dimension(combo.getPreferredSize().width, Theme.CONTROL_HEIGHT - 2));
+        } else if (component instanceof javax.swing.AbstractButton) {
+            // FlatLaf raises the height and still sizes the width to the text.
+            ((javax.swing.JComponent) component).putClientProperty("JComponent.minimumHeight",
+                    Theme.CONTROL_HEIGHT);
+        } else if (component instanceof java.awt.Container container) {
+            for (java.awt.Component child : container.getComponents()) {
+                level(child);
+            }
+        }
     }
 
     private void showNotices() {

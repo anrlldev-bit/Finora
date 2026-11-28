@@ -56,7 +56,7 @@ public class Category {
     }
 
     public void setIcon(String icon) {
-        this.icon = icon == null || icon.isBlank() ? "●" : icon;
+        this.icon = icon == null || icon.isBlank() ? "other" : icon;
     }
 
     public String getColor() {

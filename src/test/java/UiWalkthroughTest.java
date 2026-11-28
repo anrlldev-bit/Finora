@@ -1,6 +1,7 @@
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import app.Accounts;
 import app.AppContext;
 import java.awt.AWTEvent;
 import java.awt.Component;
@@ -23,7 +24,6 @@ import javax.swing.JCheckBox;
 import javax.swing.JComboBox;
 import javax.swing.JComponent;
 import javax.swing.JDialog;
-import javax.swing.JFileChooser;
 import javax.swing.JLabel;
 import javax.swing.JList;
 import javax.swing.JOptionPane;
@@ -54,6 +54,7 @@ class UiWalkthroughTest {
 
     private AppContext app;
     private MainFrame frame;
+    private Accounts accounts;
     private final List<Throwable> uncaught = new ArrayList<>();
 
     @Test
@@ -63,9 +64,13 @@ class UiWalkthroughTest {
         app = new AppContext(directory.resolve("ui.db"));
         edt(() -> {
             Theme.apply(false);
-            frame = new MainFrame(app);
+            accounts = new Accounts(directory.resolve("ui.db"));
+            frame = new MainFrame(accounts);
             frame.setVisible(true);
         });
+
+        shot("00-landing");
+        register();
 
         // Empty states
         for (String screen : new String[]{"Transactions", "Budgets", "Savings Goals", "Financial Reports",
@@ -86,7 +91,36 @@ class UiWalkthroughTest {
 
         assertTrue(uncaught.isEmpty(), () -> "Uncaught: " + uncaught);
         edt(frame::dispose);
+        accounts.close();
         app.close();
+    }
+
+    /** Test-only password for the temporary database. */
+    private static final String TEST_PASSWORD = "walkthrough-1";
+
+    private void register() throws Exception {
+        click("landingSignUp");
+        click("back");
+        click("landingStart");
+        click("back");
+        click("landingLogin");
+        type("authName", "Nobody");
+        type("authPassword", "whatever-1");
+        click("submit");
+        assertTrue(find("authName").isShowing()); // no such account
+        click("tab:login");
+        click("tab:register");
+        type("authName", "");
+        click("submit");
+        assertTrue(find("authName").isShowing()); // empty name is refused
+        type("authName", "Demo Student");
+        type("authPassword", TEST_PASSWORD);
+        type("authConfirm", "something else");
+        click("submit");
+        type("authConfirm", TEST_PASSWORD);
+        shot("00-register");
+        click("submit");
+        assertTrue(find("nav:Dashboard").isShowing());
     }
 
     private void transactions() throws Exception {
@@ -127,11 +161,9 @@ class UiWalkthroughTest {
         edt(() -> selectItemByText(combo("categoryFilter"), "Food"));
         assertEquals(1, table().getRowCount());
         click("Clear filters");
-        type("fromFilter", "bad");
-        click("Apply dates");
+        enter("fromFilter", "bad");
         answer("OK");
-        type("fromFilter", LocalDate.now().plusDays(1).toString());
-        click("Apply dates");
+        enter("fromFilter", LocalDate.now().plusDays(1).toString());
         assertEquals(0, table().getRowCount());
         click("Clear filters");
         selectByText("sort", "Lowest amount");
@@ -231,6 +263,7 @@ class UiWalkthroughTest {
         click("New category");
         type("Name", "Pets");
         click("colour:#EF4444");
+        click("icon:pet");
         press("save");
         assertEquals(16, app.categories().findAll().size());
         click("edit:Pets");
@@ -263,26 +296,34 @@ class UiWalkthroughTest {
         click("Add method");
         type("Name", "Voucher");
         press("save");
-        selectListItem("methodList", "Voucher");
-        click("Rename method");
+        click("rename:Voucher");
         type("Name", "Gift card");
         press("save");
-        selectListItem("methodList", "Gift card");
-        click("Delete method");
+        click("delete:Gift card");
         answer("confirm");
-        selectListItem("methodList", "Cash");
-        click("Delete method");
+        click("delete:Cash");
         answer("confirm");
         answer("OK"); // in use
         assertEquals(5, app.settings().paymentMethods().size());
+
+        click("Change password");
+        type("Current password", "wrong-password");
+        type("New password", TEST_PASSWORD);
+        type("Confirm password", TEST_PASSWORD);
+        press("save");
+        assertTrue(dialogText().contains("Wrong password"), dialogText());
+        type("Current password", TEST_PASSWORD);
+        press("save");
+
         click("themeToggle");
         assertTrue(app.settings().user().isDarkMode());
         click("themeToggle");
-        edt(() -> ((JCheckBox) find("darkMode")).setSelected(true));
+        click("theme:Dark");
         click("Save preferences");
         assertTrue(Theme.isDark());
-        edt(() -> ((JCheckBox) find("darkMode")).setSelected(false));
+        click("theme:Light");
         click("Save preferences");
+        click("account");
         click("avatar");
     }
 
@@ -316,11 +357,10 @@ class UiWalkthroughTest {
         click("monthLabel");
         selectByText("period", "All time");
         selectByText("period", "Custom range");
-        type("dashboardFrom", "nope");
-        click("Apply");
+        enter("dashboardFrom", "nope");
         answer("OK");
-        type("dashboardFrom", LocalDate.now().minusMonths(2).toString());
-        click("Apply");
+        pickDay("dashboardFrom", LocalDate.now().withDayOfMonth(1));
+        enter("dashboardFrom", LocalDate.now().minusMonths(2).toString());
         selectByText("period", "Selected month");
         edt(() -> combo("range").setSelectedItem(12));
         edt(() -> combo("range").setSelectedItem(6));
@@ -356,7 +396,25 @@ class UiWalkthroughTest {
         answer("Cancel");
         click("logout");
         answer("confirm");
-        click("continue");
+        shot("00-landing-returning");
+        // A second account starts empty and does not see the first one's records.
+        click("landingSignUp");
+        type("authName", "Second Person");
+        type("authPassword", TEST_PASSWORD);
+        type("authConfirm", TEST_PASSWORD);
+        click("submit");
+        nav("Transactions");
+        assertTrue(first(frame, JLabel.class, l -> "No transactions yet".equals(l.getText())).isShowing());
+        click("logout");
+        answer("confirm");
+        click("landingLogin");
+        type("authName", "Demo Student");
+        type("authPassword", "not-the-password");
+        click("submit");
+        assertTrue(find("authPassword").isShowing());
+        shot("00-login");
+        type("authPassword", TEST_PASSWORD);
+        click("submit");
         assertTrue(find("nav:Dashboard").isShowing());
     }
 
@@ -364,14 +422,11 @@ class UiWalkthroughTest {
         nav("Financial Reports");
         edt(() -> combo("reportMonth").setSelectedItem(YearMonth.now().minusMonths(1).getMonth()));
         edt(() -> combo("reportYear").setSelectedItem(YearMonth.now().minusMonths(1).getYear()));
-        click("monthLabel");
-        click("Export CSV");
+        edt(() -> combo("reportMonth").setSelectedItem(YearMonth.now().getMonth()));
+        edt(() -> combo("reportYear").setSelectedItem(YearMonth.now().getYear()));
         File target = directory.resolve("export-test").toFile();
-        edt(() -> {
-            JFileChooser chooser = first(dialogs().get(0), JFileChooser.class, c -> true);
-            chooser.setSelectedFile(target);
-            chooser.approveSelection();
-        });
+        edt(() -> frame.setSavePicker(suggested -> target));
+        click("Export CSV");
         Path csv = directory.resolve("export-test.csv");
         for (int i = 0; i < 50 && !Files.exists(csv); i++) {
             Thread.sleep(100);
@@ -572,6 +627,39 @@ class UiWalkthroughTest {
         SwingUtilities.invokeLater(() -> table.getActionMap().get(action)
                 .actionPerformed(new java.awt.event.ActionEvent(table, 0, action)));
         settle();
+    }
+
+    private void enter(String name, String value) throws Exception {
+        JTextField field = (JTextField) find(name);
+        SwingUtilities.invokeLater(() -> {
+            field.setText(value);
+            field.postActionEvent();
+        });
+        settle();
+    }
+
+    /** Opens a date field's calendar and clicks a day in it. */
+    private void pickDay(String name, LocalDate day) throws Exception {
+        JTextField field = (JTextField) find(name);
+        edt(() -> ((AbstractButton) field.getClientProperty("JTextField.trailingComponent")).doClick());
+        Component popup = MenuSelectionManager.defaultManager().getSelectedPath()[0].getComponent();
+        edt(() -> {
+            JComponent root = (JComponent) popup;
+            BufferedImage image = new BufferedImage(root.getWidth() * 2, root.getHeight() * 2,
+                    BufferedImage.TYPE_INT_RGB);
+            var g = image.createGraphics();
+            g.scale(2, 2);
+            root.paint(g);
+            g.dispose();
+            try {
+                ImageIO.write(image, "png", new File("target/calendar.png"));
+            } catch (java.io.IOException e) {
+                throw new AssertionError(e);
+            }
+        });
+        AbstractButton button = first(popup, AbstractButton.class, b -> ("day:" + day).equals(b.getName()));
+        edt(button::doClick);
+        assertEquals(day.toString(), field.getText());
     }
 
     private void clickTrash(String title) throws Exception {

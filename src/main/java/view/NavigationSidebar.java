@@ -11,23 +11,20 @@ import java.util.Map;
 import java.util.function.Consumer;
 import javax.swing.BorderFactory;
 import javax.swing.ButtonGroup;
+import javax.swing.JButton;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JToggleButton;
 import javax.swing.SwingConstants;
-import javax.swing.SwingUtilities;
-import javax.swing.Timer;
 import model.User;
 
-/** Fixed sidebar: brand, pages with a sliding lime marker, account and sign out. */
+/** Fixed sidebar: brand, pages, account and sign out. */
 class NavigationSidebar extends JPanel {
     private final Map<String, JToggleButton> items = new LinkedHashMap<>();
     private final JPanel menu = Ui.column();
     private final JLabel account = Ui.label("", Theme.BODY, Font.BOLD, Theme.text());
     private final JLabel detail = Ui.muted("Local account");
-    private String selected;
-    private double markerY = -1;
-    private Timer slide;
+    private final JLabel avatar = new JLabel();
 
     NavigationSidebar(List<String> pages, Consumer<String> navigate, Runnable signOut) {
         super(new BorderLayout());
@@ -45,7 +42,8 @@ class NavigationSidebar extends JPanel {
         String style = "background: " + Theme.hex(Theme.surface()) + "; foreground: " + Theme.hex(Theme.muted())
                 + "; hoverBackground: " + Theme.hex(Theme.soft()) + "; selectedBackground: "
                 + Theme.hex(Theme.isDark() ? Theme.INK_SOFT : Theme.INK)
-                + "; borderWidth: 0; margin: 10,14,10,10; focusWidth: 1";
+                + "; borderWidth: 0; margin: 10,14,10,10; focusWidth: 0; innerFocusWidth: 0; focusedBackground: "
+                + Theme.hex(Theme.soft());
         ButtonGroup group = new ButtonGroup();
         for (String name : pages) {
             JToggleButton item = new JToggleButton(name) {
@@ -74,66 +72,48 @@ class NavigationSidebar extends JPanel {
         top.add(brand, BorderLayout.NORTH);
         top.add(menu, BorderLayout.CENTER);
 
-        JToggleButton out = new JToggleButton("Log out", Icons.line("logout", Theme.muted()));
+        JButton open = new JButton();
+        open.setName("account");
+        open.setLayout(new BorderLayout(Theme.SM, 0));
+        open.add(avatar, BorderLayout.WEST);
+        open.add(Ui.column(account, detail), BorderLayout.CENTER);
+        open.setToolTipText("Profile and settings");
+        open.getAccessibleContext().setAccessibleName("Profile and settings");
+        open.putClientProperty("JButton.buttonType", "borderless");
+        open.putClientProperty("FlatLaf.style", "margin: 0,0,0,0; arc: 14");
+        open.addActionListener(e -> navigate.accept("Settings"));
+        IconButton out = new IconButton("logout", "Log out", 32, signOut);
         out.setName("logout");
-        out.setIconTextGap(Theme.MD);
-        out.setHorizontalAlignment(SwingConstants.LEFT);
-        out.putClientProperty("FlatLaf.style", style);
-        out.addActionListener(e -> {
-            out.setSelected(false);
-            Ui.run(this, signOut);
-        });
 
-        JPanel bottom = new JPanel(new BorderLayout(0, Theme.MD));
+        JPanel bottom = new JPanel(new BorderLayout(Theme.XS, 0)) {
+            @Override
+            protected void paintComponent(Graphics graphics) {
+                Graphics2D g = Icons.smooth(graphics);
+                g.setColor(Theme.soft());
+                g.fillRoundRect(0, 0, getWidth(), getHeight(), 24, 24);
+                g.dispose();
+            }
+        };
         bottom.setOpaque(false);
-        bottom.setBorder(BorderFactory.createMatteBorder(1, 0, 0, 0, Theme.border()));
-        JPanel who = Ui.column(account, detail);
-        who.setBorder(BorderFactory.createEmptyBorder(Theme.MD, Theme.SM, 0, 0));
-        bottom.add(who, BorderLayout.CENTER);
-        bottom.add(out, BorderLayout.SOUTH);
+        bottom.setBorder(BorderFactory.createEmptyBorder(8, 6, 8, 8));
+        bottom.add(open, BorderLayout.CENTER);
+        JPanel side = new JPanel(new java.awt.GridBagLayout());
+        side.setOpaque(false);
+        side.add(out);
+        bottom.add(side, BorderLayout.EAST);
 
         add(top, BorderLayout.NORTH);
         add(bottom, BorderLayout.SOUTH);
     }
 
     void select(String name) {
-        selected = name;
         items.get(name).setSelected(true);
-        if (slide != null) {
-            slide.stop();
-        }
-        slide = new Timer(15, e -> {
-            double target = markerTarget();
-            markerY = markerY < 0 || Math.abs(target - markerY) < 1 ? target : markerY + (target - markerY) * 0.3;
-            repaint();
-            if (markerY == target) {
-                slide.stop();
-            }
-        });
-        slide.start();
-    }
-
-    private double markerTarget() {
-        JToggleButton item = items.get(selected);
-        return SwingUtilities.convertPoint(item, 0, item.getHeight() / 2, this).y;
     }
 
     void showUser(User user) {
         account.setText(user.getName());
-        account.setIcon(Icons.text(user.getName().substring(0, 1).toUpperCase(java.util.Locale.ROOT),
-                Theme.LIME, Theme.INK, 32));
-        account.setIconTextGap(Theme.SM);
-        detail.setText("Local account  ·  " + user.getCurrency().name());
-    }
-
-    @Override
-    protected void paintChildren(Graphics graphics) {
-        super.paintChildren(graphics);
-        if (markerY >= 0) {
-            Graphics2D g = Icons.smooth(graphics);
-            g.setColor(Theme.LIME);
-            g.fillRoundRect(4, (int) markerY - 11, 5, 22, 5, 5);
-            g.dispose();
-        }
+        avatar.setIcon(Icons.text(user.getName().substring(0, 1).toUpperCase(java.util.Locale.ROOT),
+                Theme.LIME, Theme.INK, 36));
+        detail.setText("Local  ·  " + user.getCurrency().name());
     }
 }

@@ -61,7 +61,7 @@ final class Charts {
     /** Income and expense lines; the last (selected) month carries a large marker. */
     static JComponent activity(List<MonthTotal> totals) {
         if (empty(totals)) {
-            return new EmptyState("No activity yet", "Add a transaction to see income and expenses.");
+            return new EmptyState("Financial Reports", "No activity yet", "Add a transaction to see income and expenses.");
         }
         DefaultCategoryDataset data = monthly(totals);
         JFreeChart chart = ChartFactory.createLineChart(null, null, null, data);
@@ -96,7 +96,7 @@ final class Charts {
     /** Rounded income and expense bars per month. */
     static JComponent comparison(List<MonthTotal> totals) {
         if (empty(totals)) {
-            return new EmptyState("Nothing to compare", "Add transactions to compare months.");
+            return new EmptyState("Financial Reports", "Nothing to compare", "Add transactions to compare months.");
         }
         JFreeChart chart = ChartFactory.createBarChart(null, null, null, monthly(totals));
         CategoryPlot plot = style(chart);
@@ -109,7 +109,7 @@ final class Charts {
     /** Running total of spending through the month. */
     static JComponent trend(List<Map.Entry<LocalDate, BigDecimal>> points) {
         if (points.stream().allMatch(p -> p.getValue().signum() == 0)) {
-            return new EmptyState("No spending this month", "The trend appears after the first expense.");
+            return new EmptyState("Transactions", "No spending this month", "The trend appears after the first expense.");
         }
         DefaultCategoryDataset data = new DefaultCategoryDataset();
         for (Map.Entry<LocalDate, BigDecimal> point : points) {
@@ -139,7 +139,7 @@ final class Charts {
     /** Saved against target for each goal. */
     static JComponent savings(List<SavingsGoal> goals) {
         if (goals.isEmpty()) {
-            return new EmptyState("No savings goals", "Create a goal to analyse your savings.");
+            return new EmptyState("Savings Goals", "No savings goals", "Create a goal to analyse your savings.");
         }
         DefaultCategoryDataset data = new DefaultCategoryDataset();
         for (SavingsGoal goal : goals) {

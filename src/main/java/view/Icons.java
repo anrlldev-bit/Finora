@@ -10,7 +10,6 @@ import java.awt.RenderingHints;
 import java.awt.geom.Area;
 import java.awt.geom.Ellipse2D;
 import javax.swing.Icon;
-import model.Category;
 
 /** Line icons and category badges drawn in code: no image files or icon fonts. */
 final class Icons {
@@ -129,6 +128,12 @@ final class Icons {
                 g.drawPolyline(new int[]{7, 7, 11, 11}, new int[]{5, 3, 3, 5}, 4);
                 g.drawPolyline(new int[]{5, 6, 12, 13}, new int[]{5, 15, 15, 5}, 4);
             }
+            case "calendar" -> {
+                g.drawRoundRect(3, 4, 12, 11, 3, 3);
+                g.drawLine(3, 8, 15, 8);
+                g.drawLine(6, 2, 6, 5);
+                g.drawLine(12, 2, 12, 5);
+            }
             case "left" -> g.drawPolyline(new int[]{11, 7, 11}, new int[]{5, 9, 13}, 3);
             case "right" -> g.drawPolyline(new int[]{7, 11, 7}, new int[]{5, 9, 13}, 3);
             case "search" -> {
@@ -172,13 +177,6 @@ final class Icons {
         };
     }
 
-    /** Category symbol on a tinted disc of its own colour. */
-    static Icon category(Category category, int size) {
-        Color color = Color.decode(category.getColor());
-        return text(category.getIcon(), new Color(color.getRed(), color.getGreen(), color.getBlue(), 45),
-                Theme.isDark() ? color.brighter() : color.darker(), size);
-    }
-
     static Icon text(String symbol, Color fill, Color ink, int size) {
         return new Icon() {
             @Override
@@ -187,7 +185,10 @@ final class Icons {
                 g.setColor(fill);
                 g.fillOval(x, y, size, size);
                 g.setColor(ink);
-                g.setFont(new Font("Segoe UI Symbol", Font.PLAIN, size * 2 / 5 + 1));
+                // Initials use the app font; symbols such as ! and the check mark need a symbol font.
+                g.setFont(!symbol.isEmpty() && Character.isLetter(symbol.charAt(0))
+                        ? Theme.font(Font.BOLD, size * 2f / 5 + 1)
+                        : new Font("Segoe UI Symbol", Font.PLAIN, size * 2 / 5 + 1));
                 var metrics = g.getFontMetrics();
                 g.drawString(symbol, x + (size - metrics.stringWidth(symbol)) / 2,
                         y + (size - metrics.getHeight()) / 2 + metrics.getAscent());

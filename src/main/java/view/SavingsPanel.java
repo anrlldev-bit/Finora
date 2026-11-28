@@ -14,16 +14,22 @@ import model.SavingsGoal;
 class SavingsPanel extends BasePanel {
     private final JPanel body = holder();
 
+    private final javax.swing.JComponent actions;
+
     SavingsPanel(AppContext app, MainFrame frame) {
         super(app, frame);
-        page.block(Ui.row(Ui.muted("Money added to a goal is reserved out of your balance."),
-                Ui.inline(new PrimaryButton("New goal", () -> goalDialog(null)))));
+        actions = Ui.inline(new PrimaryButton("New goal", () -> goalDialog(null)));
         page.block(body);
     }
 
     @Override
+    javax.swing.JComponent headerActions() {
+        return actions;
+    }
+
+    @Override
     String subtitle() {
-        return "Set targets and watch them fill up.";
+        return "Set targets and fill them up.";
     }
 
     private void changed() {
@@ -56,7 +62,7 @@ class SavingsPanel extends BasePanel {
                 () -> contribute(goal), () -> goalDialog(goal), () -> delete(goal))).toList();
         sections.block(cards.isEmpty()
                 ? Card.titled("Goals", null, null,
-                        new EmptyState("No savings goals yet", "Use New goal to create one."))
+                        new EmptyState("Savings Goals", "No savings goals yet", "Use New goal to create one."))
                 : Layouts.grid(340, 3, cards));
         replace(body, sections);
     }
@@ -68,7 +74,8 @@ class SavingsPanel extends BasePanel {
         JTextField target = new JTextField();
         JTextField initial = new JTextField();
         initial.putClientProperty("JTextField.placeholderText", "Optional");
-        JTextField deadline = new JTextField(LocalDate.now().plusMonths(6).toString());
+        DateField deadline = new DateField();
+        deadline.setText(LocalDate.now().plusMonths(6).toString());
         JTextField description = new JTextField();
         if (existing != null) {
             name.setText(existing.getName());

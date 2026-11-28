@@ -31,7 +31,9 @@ public class DatabaseManager implements AutoCloseable {
             currency TEXT NOT NULL,
             dark_mode INTEGER NOT NULL DEFAULT 0,
             warning_threshold INTEGER NOT NULL DEFAULT 80,
-            confirm_over_budget INTEGER NOT NULL DEFAULT 1)""",
+            confirm_over_budget INTEGER NOT NULL DEFAULT 1,
+            password_hash TEXT,
+            password_salt TEXT)""",
         """
         CREATE TABLE IF NOT EXISTS categories (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -115,29 +117,51 @@ public class DatabaseManager implements AutoCloseable {
             for (String sql : SCHEMA) {
                 update(sql);
             }
+            migrate();
             if (count("SELECT COUNT(*) FROM users") == 0) {
                 seed();
             }
         });
     }
 
+    /** Default categories: name, type, icon key, colour, and the symbol older versions stored. */
+    private static final String[][] CATEGORIES = {
+        {"Salary", "INCOME", "salary", "#10B981", "$"},
+        {"Freelance", "INCOME", "freelance", "#14B8A6", "✎"},
+        {"Business", "INCOME", "business", "#0EA5E9", "■"},
+        {"Investment", "INCOME", "investment", "#6366F1", "▲"},
+        {"Allowance", "INCOME", "gift", "#8B5CF6", "♥"},
+        {"Other Income", "INCOME", "coins", "#64748B", "●"},
+        {"Food", "EXPENSE", "food", "#F97316", "☕"},
+        {"Transportation", "EXPENSE", "car", "#3B82F6", "✈"},
+        {"Education", "EXPENSE", "education", "#8B5CF6", "✎"},
+        {"Shopping", "EXPENSE", "shopping", "#EC4899", "♦"},
+        {"Entertainment", "EXPENSE", "music", "#F59E0B", "♪"},
+        {"Healthcare", "EXPENSE", "health", "#EF4444", "✚"},
+        {"Bills", "EXPENSE", "bills", "#0F766E", "⌂"},
+        {"Subscription", "EXPENSE", "subscription", "#6366F1", "★"},
+        {"Other Expenses", "EXPENSE", "other", "#64748B", "●"}};
+
+    /** Brings a database made by an earlier version up to date. Only adds or relabels. */
+    private void migrate() {
+        List<String> columns = query("PRAGMA table_info(users)", row -> row.getString("name"));
+        for (String column : new String[]{"password_hash", "password_salt"}) {
+            if (!columns.contains(column)) {
+                update("ALTER TABLE users ADD COLUMN " + column + " TEXT");
+            }
+        }
+        for (String[] c : CATEGORIES) {
+            update("UPDATE categories SET icon = ? WHERE name = ? AND type = ? AND icon = ?",
+                    c[2], c[0], c[1], c[4]);
+        }
+    }
+
     /** Defaults for a new installation. No sample financial records are created. */
     private void seed() {
         insert("INSERT INTO users(name, currency) VALUES (?, ?)", "My Account", "IDR");
-        String[][] income = {{"Salary", "$", "#10B981"}, {"Freelance", "✎", "#14B8A6"},
-            {"Business", "■", "#0EA5E9"}, {"Investment", "▲", "#6366F1"},
-            {"Allowance", "♥", "#8B5CF6"}, {"Other Income", "●", "#64748B"}};
-        String[][] expense = {{"Food", "☕", "#F97316"}, {"Transportation", "✈", "#3B82F6"},
-            {"Education", "✎", "#8B5CF6"}, {"Shopping", "♦", "#EC4899"},
-            {"Entertainment", "♪", "#F59E0B"}, {"Healthcare", "✚", "#EF4444"},
-            {"Bills", "⌂", "#0F766E"}, {"Subscription", "★", "#6366F1"},
-            {"Other Expenses", "●", "#64748B"}};
-        String sql = "INSERT INTO categories(name, type, icon, color) VALUES (?, ?, ?, ?)";
-        for (String[] c : income) {
-            insert(sql, c[0], "INCOME", c[1], c[2]);
-        }
-        for (String[] c : expense) {
-            insert(sql, c[0], "EXPENSE", c[1], c[2]);
+        for (String[] c : CATEGORIES) {
+            insert("INSERT INTO categories(name, type, icon, color) VALUES (?, ?, ?, ?)",
+                    c[0], c[1], c[2], c[3]);
         }
         for (String name : new String[]{"Cash", "Bank Transfer", "Debit Card", "Credit Card", "E-Wallet"}) {
             insert("INSERT INTO payment_methods(name) VALUES (?)", name);

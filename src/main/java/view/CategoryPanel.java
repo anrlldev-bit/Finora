@@ -15,23 +15,27 @@ import model.Category;
 import model.TransactionFactory;
 
 class CategoryPanel extends BasePanel {
-    private static final String[] ICONS =
-            {"●", "■", "▲", "♦", "★", "♥", "♪", "✈", "✎", "✚", "☕", "⌂", "$"};
     private static final String[] COLOURS = {"#10B981", "#14B8A6", "#0EA5E9", "#3B82F6", "#6366F1",
             "#8B5CF6", "#EC4899", "#EF4444", "#F97316", "#F59E0B", "#84CC16", "#64748B"};
 
     private final JPanel body = holder();
 
+    private final javax.swing.JComponent actions;
+
     CategoryPanel(AppContext app, MainFrame frame) {
         super(app, frame);
-        page.block(Ui.row(Ui.muted("Categories group your transactions and budgets."),
-                Ui.inline(new PrimaryButton("New category", () -> dialog(null)))));
+        actions = Ui.inline(new PrimaryButton("New category", () -> dialog(null)));
         page.block(body);
     }
 
     @Override
+    javax.swing.JComponent headerActions() {
+        return actions;
+    }
+
+    @Override
     String subtitle() {
-        return "Icons and colours for income and expenses.";
+        return "Group your transactions.";
     }
 
     @Override
@@ -42,7 +46,7 @@ class CategoryPanel extends BasePanel {
             for (Category category : app.categories().findByType(type)) {
                 int used = app.categories().usage(category);
                 JLabel name = Ui.body(category.getName());
-                name.setIcon(Icons.category(category, 36));
+                name.setIcon(CategoryIcons.tile(category, 36));
                 name.setIconTextGap(Theme.MD);
                 IconButton edit = new IconButton("edit", "Edit " + category.getName(), 32,
                         () -> dialog(category));
@@ -67,10 +71,22 @@ class CategoryPanel extends BasePanel {
         JTextField name = new JTextField(existing == null ? "" : existing.getName(), 20);
         FilterDropdown<String> type = new FilterDropdown<>("Type", TransactionDialog::typeLabel);
         TransactionFactory.types().forEach(type::addItem);
-        FilterDropdown<String> icon = new FilterDropdown<>("Icon", s -> s);
-        icon.setFont(new java.awt.Font("Segoe UI Symbol", java.awt.Font.PLAIN, 14));
-        for (String s : ICONS) {
-            icon.addItem(s);
+        String[] icon = {existing != null && CategoryIcons.KEYS.contains(existing.getIcon())
+                ? existing.getIcon() : "other"};
+        JPanel icons = new JPanel(new java.awt.GridLayout(0, 7, 4, 4));
+        icons.setOpaque(false);
+        ButtonGroup iconGroup = new ButtonGroup();
+        for (String key : CategoryIcons.KEYS) {
+            JToggleButton choice = new JToggleButton(CategoryIcons.tile(key, new Color(0x64748B), 32));
+            choice.setName("icon:" + key);
+            choice.setToolTipText(key);
+            choice.getAccessibleContext().setAccessibleName("Icon " + key);
+            choice.putClientProperty("JButton.buttonType", "borderless");
+            choice.putClientProperty("FlatLaf.style", "margin: 3,3,3,3; arc: 14; selectedBackground: #C6FF00");
+            choice.setSelected(key.equals(icon[0]));
+            choice.addActionListener(e -> icon[0] = key);
+            iconGroup.add(choice);
+            icons.add(choice);
         }
         String[] colour = {existing == null ? COLOURS[0] : existing.getColor()};
         JPanel swatches = new JPanel(new FlowLayout(FlowLayout.LEFT, 4, 0));
@@ -91,15 +107,14 @@ class CategoryPanel extends BasePanel {
         }
         if (existing != null) {
             type.setSelectedItem(existing.getType());
-            icon.setSelectedItem(existing.getIcon());
         }
         dialog.field("Name", name);
         dialog.field("Type", type);
-        dialog.field("Icon", icon);
+        dialog.field("Icon", icons);
         dialog.field("Colour", swatches);
         dialog.open("Save", () -> {
             app.categories().save(existing == null ? 0 : existing.getId(), name.getText(),
-                    (String) type.getSelectedItem(), (String) icon.getSelectedItem(), colour[0]);
+                    (String) type.getSelectedItem(), icon[0], colour[0]);
             refresh();
             ToastNotification.success(this, "Category saved");
             return true;

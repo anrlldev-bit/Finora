@@ -8,15 +8,23 @@ Finora is a native desktop application for personal finance: income, expenses, b
 
 | Screen | What it does |
 |---|---|
+| Landing | Start page with a product preview |
+| Log in / Sign up | Local accounts protected by a password, each with its own data |
 | Dashboard | Four summary cards with month-over-month change, income and expense lines, expense donut, recent transactions, budget overview, quick actions, period filter (month, custom range, all time) |
-| Transactions | Totals, search, filters by type, category and date, sorting, table with edit and delete actions |
+| Transactions | Totals, search, filters by type, category and date, sorting, calendar date pickers, table with edit and delete actions |
 | Budgets | Allocated, spent and remaining; overall and category budgets with Safe / Warning / Exceeded status |
 | Savings Goals | Totals, active and completed goals, goal cards, contributions |
 | Financial Reports | Month and year filter, monthly comparison, income vs expense bars, category donut, spending trend, savings analysis, CSV export |
 | Categories | Create, edit, delete and reassign categories with icon and colour |
 | Settings | Name, currency, light/dark mode, warning threshold, over-budget confirmation, payment methods |
 
-The sidebar holds the account and **Log out**, which hides the data behind a welcome screen (there are no passwords). The header has the month selector, notifications (budget alerts and goal deadlines), theme toggle and avatar.
+The sidebar holds the account and **Log out**, which returns to the landing page; the password is needed to get back in.
+
+**Accounts.** `app/Accounts` keeps one database file per account: the first uses `finora.db` (including records made before accounts existed), later ones go to `accounts/account-N.db` next to it. Accounts are identified by name.
+
+**About the password.** Only a salted PBKDF2-HMAC-SHA256 hash is stored (`service/AuthService`). It controls access through the application but does **not** encrypt `finora.db`, and there is no password recovery. A database from an earlier version is upgraded in place: records are kept and a password is created on first start.
+
+ The header has the month selector, notifications (budget alerts and goal deadlines), theme toggle and avatar.
 
 ### Design system
 
@@ -77,7 +85,7 @@ Money is stored as integer cents, dates as ISO `YYYY-MM-DD` text. Foreign keys a
 
 | Table | Columns | Notes |
 |---|---|---|
-| `users` | id PK, name, currency, dark_mode, warning_threshold, confirm_over_budget | one local user |
+| `users` | id PK, name, currency, dark_mode, warning_threshold, confirm_over_budget, password_hash, password_salt | one local user |
 | `categories` | id PK, name, type, icon, color | unique (name, type) |
 | `payment_methods` | id PK, name | unique name |
 | `transactions` | id PK, title, amount_cents, type, category_id FK, payment_method_id FK, date, description | `ON DELETE RESTRICT` |
@@ -229,6 +237,7 @@ The data shown is sample data created by the GUI test in a temporary database.
 
 | | |
 |---|---|
+| ![Landing](docs/screenshots/00-landing.png) | ![Log in](docs/screenshots/00-login.png) |
 | ![Dashboard](docs/screenshots/01-dashboard.png) | ![Transactions](docs/screenshots/02-transactions.png) |
 | ![Budgets](docs/screenshots/03-budgets.png) | ![Savings goals](docs/screenshots/04-savings.png) |
 | ![Reports](docs/screenshots/05-reports.png) | ![Categories](docs/screenshots/06-categories.png) |

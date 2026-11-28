@@ -19,7 +19,7 @@ class BudgetProgressCard extends Card {
         BudgetStatus status = p.status();
         JLabel name = Ui.heading(p.budget().getName());
         name.setIcon(p.budget().isOverall() ? Icons.disc("wallet", Theme.INK, Theme.LIME, 34)
-                : Icons.category(p.budget().getCategory(), 34));
+                : CategoryIcons.tile(p.budget().getCategory(), 34));
         name.setIconTextGap(Theme.MD);
         JLabel chip = Ui.label(status.label(), Theme.CAPTION, Font.BOLD, textColor(status));
         add(Ui.row(name, chip), BorderLayout.NORTH);

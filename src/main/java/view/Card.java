@@ -71,8 +71,10 @@ class Card extends JPanel {
     @Override
     protected void paintComponent(Graphics graphics) {
         Graphics2D g = Icons.smooth(graphics);
-        int w = getWidth() - 1;
-        int h = getHeight() - SHADOW - 1;
+        // One pixel of inset keeps the outline whole at fractional display scales.
+        g.translate(1, 1);
+        int w = getWidth() - 3;
+        int h = getHeight() - SHADOW - 2;
         int arc = Theme.CARD_RADIUS * 2 - 8;
         for (int i = raised ? SHADOW : 2; i > 0; i--) {
             g.setColor(new Color(0, 0, 0, Theme.isDark() ? 28 : raised ? 12 : 6));

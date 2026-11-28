@@ -22,10 +22,10 @@ public final class Main {
         });
         SwingUtilities.invokeLater(() -> {
             try {
-                AppContext context = new AppContext(file);
-                Runtime.getRuntime().addShutdownHook(new Thread(context::close));
-                Theme.apply(context.settings().user().isDarkMode());
-                new MainFrame(context).setVisible(true);
+                Accounts accounts = new Accounts(file);
+                Runtime.getRuntime().addShutdownHook(new Thread(accounts::close));
+                Theme.apply(accounts.current().settings().user().isDarkMode());
+                new MainFrame(accounts).setVisible(true);
             } catch (RuntimeException e) {
                 e.printStackTrace();
                 JOptionPane.showMessageDialog(null, e.getMessage(), "Finora could not start",

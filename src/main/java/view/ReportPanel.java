@@ -1,7 +1,6 @@
 package view;
 
 import app.AppContext;
-import java.awt.GridLayout;
 import java.io.File;
 import java.math.BigDecimal;
 import java.nio.file.Path;
@@ -12,7 +11,6 @@ import java.time.format.TextStyle;
 import java.util.Locale;
 import java.util.concurrent.ExecutionException;
 import javax.swing.JButton;
-import javax.swing.JFileChooser;
 import javax.swing.JPanel;
 import javax.swing.JProgressBar;
 import javax.swing.SwingWorker;
@@ -29,6 +27,8 @@ class ReportPanel extends BasePanel {
     private final JButton export;
     private boolean syncing;
 
+    private final javax.swing.JComponent actions;
+
     ReportPanel(AppContext app, MainFrame frame) {
         super(app, frame);
         for (Month m : Month.values()) {
@@ -43,13 +43,18 @@ class ReportPanel extends BasePanel {
         loading.setIndeterminate(true);
         loading.setVisible(false);
 
-        page.block(Ui.row(Ui.inline(month, year, loading), Ui.inline(export)));
+        actions = Ui.inline(loading, month, year, export);
         page.block(body);
     }
 
     @Override
+    javax.swing.JComponent headerActions() {
+        return actions;
+    }
+
+    @Override
     String subtitle() {
-        return "Analyse income, spending and savings from your records.";
+        return "Your month in charts.";
     }
 
     private void pick() {
@@ -100,35 +105,60 @@ class ReportPanel extends BasePanel {
     }
 
     private Card comparisonCard(Summary s) {
-        JPanel table = new JPanel(new GridLayout(0, 3, Theme.SM, Theme.GAP));
-        table.setOpaque(false);
-        table.add(Ui.muted(""));
-        table.add(Ui.muted(frame.month().minusMonths(1).format(MONTH)));
-        table.add(Ui.muted(frame.month().format(MONTH)));
-        compare(table, "Income", s.previousIncome(), s.income());
-        compare(table, "Expenses", s.previousExpense(), s.expense());
-        compare(table, "Net", s.previousIncome().subtract(s.previousExpense()),
-                s.income().subtract(s.expense()));
-        return Card.titled("Monthly comparison", "Against the previous month", null, Ui.top(table));
+        JPanel list = Ui.column();
+        compare(list, "Income", "down", s.previousIncome(), s.income(), true);
+        compare(list, "Expenses", "up", s.previousExpense(), s.expense(), false);
+        compare(list, "Net", "wallet", s.previousIncome().subtract(s.previousExpense()),
+                s.income().subtract(s.expense()), true);
+        return Card.titled("Monthly comparison", "Against " + frame.month().minusMonths(1).format(MONTH),
+                null, Ui.top(list));
     }
 
-    private void compare(JPanel table, String name, BigDecimal before, BigDecimal now) {
-        table.add(Ui.body(name));
-        table.add(Ui.muted(money(before)));
-        table.add(Ui.label(money(now), Theme.BODY, java.awt.Font.BOLD, Theme.text()));
+    /** Icon, name and last month on the left; this month and its change on the right. */
+    private void compare(JPanel list, String name, String icon, BigDecimal before, BigDecimal now,
+                         boolean risingIsGood) {
+        javax.swing.JLabel badge = new javax.swing.JLabel(Icons.disc(icon, Theme.soft(), Theme.text(), 38));
+        JPanel left = new JPanel(new java.awt.BorderLayout(Theme.MD, 0));
+        left.setOpaque(false);
+        left.add(badge, java.awt.BorderLayout.WEST);
+        left.add(Ui.column(Ui.label(name, Theme.BODY, java.awt.Font.BOLD, Theme.text()),
+                Ui.muted("Was " + money(before) + " ")), java.awt.BorderLayout.CENTER);
+
+        javax.swing.JLabel amount = Ui.label(money(now), 16f, java.awt.Font.BOLD, Theme.text());
+        amount.setHorizontalAlignment(javax.swing.SwingConstants.RIGHT);
+        javax.swing.JLabel change;
+        if (before.signum() == 0) {
+            change = Ui.muted("No earlier data");
+        } else {
+            double percent = model.Money.percent(now.subtract(before), before.abs());
+            boolean good = percent == 0 || percent > 0 == risingIsGood;
+            change = Ui.label(String.format(Locale.US, "%+.1f%%", percent), Theme.CAPTION, java.awt.Font.BOLD,
+                    good ? Theme.income() : Theme.expense());
+        }
+        change.setHorizontalAlignment(javax.swing.SwingConstants.RIGHT);
+        JPanel right = new JPanel(new java.awt.GridLayout(2, 1, 0, 2));
+        right.setOpaque(false);
+        right.add(amount);
+        right.add(change);
+
+        JPanel row = Ui.row(left, right);
+        row.setBorder(javax.swing.BorderFactory.createCompoundBorder(
+                javax.swing.BorderFactory.createMatteBorder(list.getComponentCount() == 0 ? 0 : 1, 0, 0, 0,
+                        Theme.border()),
+                javax.swing.BorderFactory.createEmptyBorder(14, 0, 14, 0)));
+        Ui.add(list, row, 0);
     }
 
     void export() {
         FinancialReport report = app.reports().monthlyReport(frame.month());
-        JFileChooser chooser = new JFileChooser();
-        chooser.setSelectedFile(new File(report.getExportFileName()));
-        if (chooser.showSaveDialog(this) != JFileChooser.APPROVE_OPTION) {
+        File chosen = frame.askSaveFile(report.getExportFileName());
+        if (chosen == null) {
             return;
         }
-        File chosen = chooser.getSelectedFile();
-        Path file = chosen.getName().toLowerCase(Locale.ROOT).endsWith(".csv")
-                ? chosen.toPath() : Path.of(chosen.getPath() + ".csv");
-        if (file.toFile().exists() && !ModalDialog.confirm(this, "Replace file",
+        boolean typed = chosen.getName().toLowerCase(Locale.ROOT).endsWith(".csv");
+        Path file = typed ? chosen.toPath() : Path.of(chosen.getPath() + ".csv");
+        // The system dialog already asked about the name it saw; ask again if .csv was added.
+        if (!typed && file.toFile().exists() && !ModalDialog.confirm(this, "Replace file",
                 file.getFileName() + " already exists. Replace it?", "Replace")) {
             return;
         }

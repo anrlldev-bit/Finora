@@ -109,6 +109,7 @@ package service {
   class CategoryService
   class ReportService
   class SettingsService
+  class AuthService
   class NotificationService
 }
 
@@ -204,5 +205,6 @@ BasePanel <|-- ReportPanel
 BasePanel <|-- SettingsPanel
 BasePanel <|-- CategoryPanel
 NotificationService --> BudgetService
+AuthService --> UserRepository
 NotificationService --> SavingsService
 @enduml

@@ -14,16 +14,22 @@ import service.BudgetService.Overview;
 class BudgetPanel extends BasePanel {
     private final JPanel body = holder();
 
+    private final javax.swing.JComponent actions;
+
     BudgetPanel(AppContext app, MainFrame frame) {
         super(app, frame);
-        page.block(Ui.row(Ui.muted("Limits for the month selected above."),
-                Ui.inline(new PrimaryButton("New budget", this::create))));
+        actions = Ui.inline(new PrimaryButton("New budget", this::create));
         page.block(body);
     }
 
     @Override
+    javax.swing.JComponent headerActions() {
+        return actions;
+    }
+
+    @Override
     String subtitle() {
-        return "Plan the month and keep spending inside your limits.";
+        return "Keep spending inside your limits.";
     }
 
     private void changed() {
@@ -51,7 +57,7 @@ class BudgetPanel extends BasePanel {
                 .map(p -> new BudgetProgressCard(p, this::money, () -> edit(p), () -> delete(p)))
                 .toList();
         sections.block(cards.isEmpty()
-                ? Card.titled("Budgets", null, null, new EmptyState("No budget for "
+                ? Card.titled("Budgets", null, null, new EmptyState("Budgets", "No budget for "
                         + frame.month().format(MONTH), "Use New budget to set a spending limit."))
                 : Layouts.grid(360, 3, cards));
         replace(body, sections);

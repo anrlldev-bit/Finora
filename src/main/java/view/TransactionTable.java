@@ -208,7 +208,7 @@ class TransactionTable extends JTable {
             actions = modelColumn == ACTIONS;
             setBackground(selected ? table.getSelectionBackground()
                     : row == hovered ? Theme.soft() : Theme.surface());
-            setIcon(modelColumn == TITLE ? Icons.category(t.getCategory(), 34) : null);
+            setIcon(modelColumn == TITLE ? CategoryIcons.tile(t.getCategory(), 34) : null);
             setIconTextGap(Theme.MD);
             setHorizontalAlignment(modelColumn == AMOUNT ? SwingConstants.RIGHT : SwingConstants.LEFT);
             setFont(Theme.font(modelColumn == AMOUNT || modelColumn == TITLE ? Font.BOLD : Font.PLAIN,
