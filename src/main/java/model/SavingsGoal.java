@@ -1,6 +1,5 @@
 package model;
 
-import exception.InvalidAmountException;
 import exception.ValidationException;
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -27,7 +26,7 @@ public class SavingsGoal {
     public void contribute(BigDecimal amount) {
         BigDecimal value = Money.requirePositive(amount, "Contribution");
         if (value.compareTo(getRemainingAmount()) > 0) {
-            throw new InvalidAmountException("Contribution is larger than the remaining target.");
+            throw new ValidationException("Contribution is larger than the remaining target.");
         }
         currentAmount = currentAmount.add(value);
     }
@@ -35,7 +34,7 @@ public class SavingsGoal {
     /** Restores the stored total when the goal is loaded. */
     public void restoreCurrentAmount(BigDecimal total) {
         if (total == null || total.signum() < 0) {
-            throw new InvalidAmountException("Saved amount cannot be negative.");
+            throw new ValidationException("Saved amount cannot be negative.");
         }
         currentAmount = total;
     }

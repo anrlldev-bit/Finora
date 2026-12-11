@@ -1,7 +1,6 @@
 package app;
 
 import exception.DataAccessException;
-import exception.DuplicateDataException;
 import exception.ValidationException;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -62,7 +61,7 @@ public class Accounts implements AutoCloseable {
     public AppContext register(String name, char[] password, char[] confirmation) {
         String wanted = name == null ? "" : name.trim();
         if (files().stream().anyMatch(file -> wanted.equalsIgnoreCase(nameOf(file)))) {
-            throw new DuplicateDataException("That name already has an account. Log in instead.");
+            throw new ValidationException("That name already has an account. Log in instead.");
         }
         boolean first = nameOf(primary) == null;
         Path file = first ? primary : freeFile();

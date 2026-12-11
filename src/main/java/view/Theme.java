@@ -4,11 +4,23 @@ import com.formdev.flatlaf.FlatDarkLaf;
 import com.formdev.flatlaf.FlatLaf;
 import com.formdev.flatlaf.FlatLightLaf;
 import com.formdev.flatlaf.fonts.inter.FlatInterFont;
+import java.awt.BasicStroke;
 import java.awt.Color;
+import java.awt.Component;
 import java.awt.Font;
+import java.awt.Graphics2D;
+import java.awt.Graphics;
 import java.awt.Insets;
+import java.awt.RenderingHints;
+import java.awt.geom.Area;
+import java.awt.geom.Ellipse2D;
+import java.awt.geom.Path2D;
+import java.util.List;
 import java.util.Map;
+import javax.swing.Icon;
 import javax.swing.UIManager;
+import model.Category;
+import view.Theme.Icons;
 
 /** Design tokens: colours, type, spacing, radius and component sizes. */
 public final class Theme {
@@ -148,5 +160,367 @@ public final class Theme {
     /** Lime strong enough for chart lines on white. */
     static Color incomeLine() {
         return dark ? LIME : new Color(0x86B300);
+    }
+
+    /** Line icons and category badges drawn in code: no image files or icon fonts. */
+    final static class Icons {
+
+        private Icons() {
+        }
+
+        static Icon line(String kind, Color color) {
+            return line(kind, color, 18);
+        }
+
+        static Icon line(String kind, Color color, int size) {
+            return new Icon() {
+                @Override
+                public void paintIcon(Component c, Graphics graphics, int x, int y) {
+                    Graphics2D g = smooth(graphics);
+                    g.translate(x, y);
+                    g.scale(size / 18.0, size / 18.0);
+                    g.setColor(color);
+                    g.setStroke(new BasicStroke(1.5f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+                    draw(g, kind);
+                    g.dispose();
+                }
+
+                @Override
+                public int getIconWidth() {
+                    return size;
+                }
+
+                @Override
+                public int getIconHeight() {
+                    return size;
+                }
+            };
+        }
+
+        private static void draw(Graphics2D g, String kind) {
+            switch (kind) {
+                case "Dashboard" -> {
+                    for (int i = 0; i < 4; i++) {
+                        g.drawRoundRect(2 + (i % 2) * 8, 2 + (i / 2) * 8, 6, 6, 3, 3);
+                    }
+                }
+                case "Transactions" -> {
+                    g.drawLine(3, 6, 14, 6);
+                    g.drawPolyline(new int[]{11, 14, 11}, new int[]{3, 6, 9}, 3);
+                    g.drawLine(15, 12, 4, 12);
+                    g.drawPolyline(new int[]{7, 4, 7}, new int[]{9, 12, 15}, 3);
+                }
+                case "Budgets" -> {
+                    g.drawOval(2, 2, 14, 14);
+                    g.drawLine(9, 9, 9, 2);
+                    g.drawLine(9, 9, 15, 12);
+                }
+                case "Savings Goals" -> {
+                    g.drawOval(2, 2, 14, 14);
+                    g.drawOval(6, 6, 6, 6);
+                    g.fillOval(8, 8, 2, 2);
+                }
+                case "Financial Reports" -> {
+                    g.drawLine(3, 15, 3, 10);
+                    g.drawLine(9, 15, 9, 3);
+                    g.drawLine(15, 15, 15, 7);
+                }
+                case "Categories" -> {
+                    g.drawPolygon(new int[]{2, 9, 16, 9}, new int[]{9, 2, 2, 16}, 4);
+                    g.drawOval(11, 5, 2, 2);
+                }
+                case "Settings" -> {
+                    g.drawLine(3, 5, 15, 5);
+                    g.drawLine(3, 13, 15, 13);
+                    g.fillOval(10, 3, 5, 5);
+                    g.fillOval(4, 11, 5, 5);
+                }
+                case "logout" -> {
+                    g.drawPolyline(new int[]{10, 3, 3, 10}, new int[]{3, 3, 15, 15}, 4);
+                    g.drawLine(8, 9, 16, 9);
+                    g.drawPolyline(new int[]{13, 16, 13}, new int[]{6, 9, 12}, 3);
+                }
+                case "bell" -> {
+                    g.drawArc(5, 3, 8, 9, 0, 180);
+                    g.drawPolyline(new int[]{5, 5, 3, 15, 13, 13}, new int[]{7, 11, 13, 13, 11, 7}, 6);
+                    g.drawArc(7, 13, 4, 3, 180, 180);
+                }
+                case "sun" -> {
+                    g.drawOval(6, 6, 6, 6);
+                    for (int i = 0; i < 8; i++) {
+                        double a = i * Math.PI / 4;
+                        g.drawLine((int) Math.round(9 + 5.5 * Math.cos(a)), (int) Math.round(9 + 5.5 * Math.sin(a)),
+                                (int) Math.round(9 + 7 * Math.cos(a)), (int) Math.round(9 + 7 * Math.sin(a)));
+                    }
+                }
+                case "moon" -> {
+                    Area moon = new Area(new Ellipse2D.Double(2, 2, 14, 14));
+                    moon.subtract(new Area(new Ellipse2D.Double(7, 0, 13, 13)));
+                    g.fill(moon);
+                }
+                case "plus" -> {
+                    g.drawLine(9, 4, 9, 14);
+                    g.drawLine(4, 9, 14, 9);
+                }
+                case "up" -> {
+                    g.drawLine(5, 13, 13, 5);
+                    g.drawPolyline(new int[]{6, 13, 13}, new int[]{5, 5, 12}, 3);
+                }
+                case "down" -> {
+                    g.drawLine(5, 5, 13, 13);
+                    g.drawPolyline(new int[]{13, 13, 6}, new int[]{6, 13, 13}, 3);
+                }
+                case "edit" -> {
+                    g.drawPolygon(new int[]{3, 4, 12, 15, 7}, new int[]{15, 11, 3, 6, 14}, 5);
+                    g.drawLine(10, 5, 13, 8);
+                }
+                case "trash" -> {
+                    g.drawLine(3, 5, 15, 5);
+                    g.drawPolyline(new int[]{7, 7, 11, 11}, new int[]{5, 3, 3, 5}, 4);
+                    g.drawPolyline(new int[]{5, 6, 12, 13}, new int[]{5, 15, 15, 5}, 4);
+                }
+                case "calendar" -> {
+                    g.drawRoundRect(3, 4, 12, 11, 3, 3);
+                    g.drawLine(3, 8, 15, 8);
+                    g.drawLine(6, 2, 6, 5);
+                    g.drawLine(12, 2, 12, 5);
+                }
+                case "left" -> g.drawPolyline(new int[]{11, 7, 11}, new int[]{5, 9, 13}, 3);
+                case "right" -> g.drawPolyline(new int[]{7, 11, 7}, new int[]{5, 9, 13}, 3);
+                case "search" -> {
+                    g.drawOval(3, 3, 9, 9);
+                    g.drawLine(11, 11, 15, 15);
+                }
+                case "export" -> {
+                    g.drawLine(9, 3, 9, 11);
+                    g.drawPolyline(new int[]{5, 9, 13}, new int[]{7, 11, 7}, 3);
+                    g.drawPolyline(new int[]{3, 3, 15, 15}, new int[]{12, 15, 15, 12}, 4);
+                }
+                default -> {
+                    g.drawRoundRect(2, 4, 14, 11, 4, 4);
+                    g.drawLine(12, 10, 13, 10);
+                }
+            }
+        }
+
+        /** A line icon centred on a filled circle. */
+        static Icon disc(String kind, Color fill, Color ink, int size) {
+            return new Icon() {
+                @Override
+                public void paintIcon(Component c, Graphics graphics, int x, int y) {
+                    Graphics2D g = smooth(graphics);
+                    g.setColor(fill);
+                    g.fillOval(x, y, size, size);
+                    g.dispose();
+                    int inner = size / 2;
+                    line(kind, ink, inner).paintIcon(c, graphics, x + (size - inner) / 2, y + (size - inner) / 2);
+                }
+
+                @Override
+                public int getIconWidth() {
+                    return size;
+                }
+
+                @Override
+                public int getIconHeight() {
+                    return size;
+                }
+            };
+        }
+
+        static Icon text(String symbol, Color fill, Color ink, int size) {
+            return new Icon() {
+                @Override
+                public void paintIcon(Component c, Graphics graphics, int x, int y) {
+                    Graphics2D g = smooth(graphics);
+                    g.setColor(fill);
+                    g.fillOval(x, y, size, size);
+                    g.setColor(ink);
+                    // Initials use the app font; symbols such as ! and the check mark need a symbol font.
+                    g.setFont(!symbol.isEmpty() && Character.isLetter(symbol.charAt(0))
+                            ? Theme.font(Font.BOLD, size * 2f / 5 + 1)
+                            : new Font("Segoe UI Symbol", Font.PLAIN, size * 2 / 5 + 1));
+                    var metrics = g.getFontMetrics();
+                    g.drawString(symbol, x + (size - metrics.stringWidth(symbol)) / 2,
+                            y + (size - metrics.getHeight()) / 2 + metrics.getAscent());
+                    g.dispose();
+                }
+
+                @Override
+                public int getIconWidth() {
+                    return size;
+                }
+
+                @Override
+                public int getIconHeight() {
+                    return size;
+                }
+            };
+        }
+
+        static Graphics2D smooth(Graphics graphics) {
+            Graphics2D g = (Graphics2D) graphics.create();
+            g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+            g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+            g.setRenderingHint(RenderingHints.KEY_STROKE_CONTROL, RenderingHints.VALUE_STROKE_PURE);
+            return g;
+        }
+    }
+
+    /** Line drawings for categories, chosen by the key stored with the category. */
+    final static class CategoryIcons {
+        static final List<String> KEYS = List.of("salary", "freelance", "business", "investment", "gift", "coins",
+                "food", "car", "education", "shopping", "music", "health", "bills", "subscription",
+                "home", "travel", "phone", "pet", "other");
+
+        private CategoryIcons() {
+        }
+
+        /** Icon on a rounded tile tinted with the category colour. */
+        static Icon tile(Category category, int size) {
+            return tile(category.getIcon(), Color.decode(category.getColor()), size);
+        }
+
+        static Icon tile(String key, Color color, int size) {
+            return new Icon() {
+                @Override
+                public void paintIcon(Component c, Graphics graphics, int x, int y) {
+                    Graphics2D g = Icons.smooth(graphics);
+                    g.setColor(new Color(color.getRed(), color.getGreen(), color.getBlue(), Theme.isDark() ? 55 : 32));
+                    int arc = Math.round(size * 0.62f);
+                    g.fillRoundRect(x, y, size, size, arc, arc);
+                    double scale = size * 0.56 / 24;
+                    double inset = (size - 24 * scale) / 2;
+                    g.translate(x + inset, y + inset);
+                    g.scale(scale, scale);
+                    g.setColor(Theme.isDark() ? color.brighter() : color.darker());
+                    g.setStroke(new BasicStroke(1.9f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+                    draw(g, key);
+                    g.dispose();
+                }
+
+                @Override
+                public int getIconWidth() {
+                    return size;
+                }
+
+                @Override
+                public int getIconHeight() {
+                    return size;
+                }
+            };
+        }
+
+        /** Open polyline from x,y pairs on a 24 unit grid. */
+        private static void line(Graphics2D g, double... points) {
+            Path2D path = new Path2D.Double();
+            path.moveTo(points[0], points[1]);
+            for (int i = 2; i < points.length; i += 2) {
+                path.lineTo(points[i], points[i + 1]);
+            }
+            g.draw(path);
+        }
+
+        private static void draw(Graphics2D g, String key) {
+            switch (key) {
+                case "salary" -> { // briefcase
+                    g.drawRoundRect(3, 8, 18, 12, 4, 4);
+                    line(g, 9, 8, 9, 5, 15, 5, 15, 8);
+                    line(g, 3, 13, 21, 13);
+                }
+                case "freelance" -> { // laptop
+                    g.drawRoundRect(5, 5, 14, 10, 3, 3);
+                    line(g, 2, 19, 22, 19);
+                }
+                case "business" -> { // shop front
+                    line(g, 4, 10, 4, 20, 20, 20, 20, 10);
+                    line(g, 3, 9, 5, 4, 19, 4, 21, 9, 3, 9);
+                    line(g, 10, 20, 10, 14, 14, 14, 14, 20);
+                }
+                case "investment" -> { // rising line
+                    line(g, 3, 17, 9, 11, 13, 15, 21, 7);
+                    line(g, 15, 7, 21, 7, 21, 13);
+                }
+                case "gift" -> {
+                    g.drawRoundRect(4, 10, 16, 10, 2, 2);
+                    line(g, 3, 10, 21, 10);
+                    line(g, 12, 7, 12, 20);
+                    g.drawOval(7, 4, 5, 5);
+                    g.drawOval(12, 4, 5, 5);
+                }
+                case "coins" -> {
+                    g.drawOval(3, 9, 11, 11);
+                    g.drawArc(9, 4, 12, 12, -60, 200);
+                }
+                case "food" -> { // fork and knife
+                    line(g, 7, 3, 7, 21);
+                    line(g, 4, 3, 4, 8, 7, 11, 10, 8, 10, 3);
+                    line(g, 17, 21, 17, 3, 20, 6, 20, 13, 17, 13);
+                }
+                case "car" -> {
+                    line(g, 4, 17, 4, 12, 6, 7, 18, 7, 20, 12, 20, 17, 4, 17);
+                    line(g, 4, 12, 20, 12);
+                    line(g, 7, 17, 7, 20);
+                    line(g, 17, 17, 17, 20);
+                }
+                case "education" -> { // mortar board
+                    line(g, 2, 9, 12, 4, 22, 9, 12, 14, 2, 9);
+                    line(g, 6, 11, 6, 17, 12, 20, 18, 17, 18, 11);
+                }
+                case "shopping" -> { // bag
+                    line(g, 5, 8, 19, 8, 20, 21, 4, 21, 5, 8);
+                    g.drawArc(8, 3, 8, 10, 0, 180);
+                }
+                case "music" -> {
+                    line(g, 9, 18, 9, 5, 20, 3, 20, 16);
+                    g.drawOval(4, 15, 5, 5);
+                    g.drawOval(15, 13, 5, 5);
+                }
+                case "health" -> { // heart
+                    Path2D heart = new Path2D.Double();
+                    heart.moveTo(12, 20);
+                    heart.curveTo(2, 13, 2, 5, 8, 4);
+                    heart.curveTo(10.5, 4, 12, 6, 12, 7);
+                    heart.curveTo(12, 6, 13.5, 4, 16, 4);
+                    heart.curveTo(22, 5, 22, 13, 12, 20);
+                    g.draw(heart);
+                }
+                case "bills" -> { // receipt
+                    line(g, 5, 21, 5, 3, 19, 3, 19, 21, 16, 19, 12, 21, 8, 19, 5, 21);
+                    line(g, 9, 8, 15, 8);
+                    line(g, 9, 12, 15, 12);
+                }
+                case "subscription" -> { // repeat
+                    line(g, 4, 11, 4, 7, 19, 7);
+                    line(g, 16, 4, 19, 7, 16, 10);
+                    line(g, 20, 13, 20, 17, 5, 17);
+                    line(g, 8, 14, 5, 17, 8, 20);
+                }
+                case "home" -> {
+                    line(g, 3, 11, 12, 3, 21, 11);
+                    line(g, 5, 10, 5, 20, 19, 20, 19, 10);
+                }
+                case "travel" -> { // paper plane
+                    line(g, 21, 3, 3, 10, 10, 14, 14, 21, 21, 3);
+                    line(g, 10, 14, 21, 3);
+                }
+                case "phone" -> {
+                    g.drawRoundRect(7, 2, 10, 20, 4, 4);
+                    line(g, 11, 18, 13, 18);
+                }
+                case "pet" -> { // paw
+                    g.drawOval(8, 12, 8, 8);
+                    g.drawOval(3, 8, 4, 4);
+                    g.drawOval(7, 3, 4, 4);
+                    g.drawOval(13, 3, 4, 4);
+                    g.drawOval(17, 8, 4, 4);
+                }
+                default -> {
+                    for (int x = 4; x <= 18; x += 7) {
+                        g.fillOval(x, 11, 3, 3);
+                    }
+                }
+            }
+        }
     }
 }

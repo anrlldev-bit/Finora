@@ -15,7 +15,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import model.FinancialReport;
-import model.TransactionFilter;
+import model.Transaction.TransactionFilter;
 import model.Wallet;
 
 /** Builds reports and chart series from stored data, and writes exports. */

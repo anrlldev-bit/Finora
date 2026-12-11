@@ -4,17 +4,47 @@ import app.Accounts;
 import app.AppContext;
 import java.awt.BorderLayout;
 import java.awt.CardLayout;
+import java.awt.Color;
 import java.awt.Dimension;
+import java.awt.Font;
+import java.awt.Graphics2D;
+import java.awt.Graphics;
 import java.awt.GraphicsEnvironment;
+import java.awt.GridBagLayout;
 import java.awt.Rectangle;
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.YearMonth;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
 import java.util.Map;
+import java.util.function.Consumer;
+import javax.swing.BorderFactory;
+import javax.swing.ButtonGroup;
+import javax.swing.JButton;
+import javax.swing.JComponent;
 import javax.swing.JFrame;
+import javax.swing.JLabel;
+import javax.swing.JMenuItem;
 import javax.swing.JPanel;
+import javax.swing.JPopupMenu;
+import javax.swing.JScrollPane;
+import javax.swing.JToggleButton;
+import javax.swing.SwingConstants;
+import model.Category;
+import model.Money;
 import model.User;
+import service.BudgetService.NotificationService.Notice;
+import view.AuthPanel.LandingPanel;
+import view.Card.Charts;
+import view.MainFrame.BasePanel;
+import view.Theme.Icons;
+import view.Ui.EmptyState;
+import view.Ui.IconButton;
+import view.Ui.Layouts;
 
 /** Application window: sidebar, header and the screens. Holds the selected month. */
 public class MainFrame extends JFrame {
@@ -174,6 +204,312 @@ public class MainFrame extends JFrame {
             signedIn = false;
             screens.clear();
             showLanding();
+        }
+    }
+
+    /** A screen: scrollable content that reloads itself from the services. */
+    abstract static class BasePanel extends JPanel {
+        static final DateTimeFormatter MONTH = DateTimeFormatter.ofPattern("MMMM yyyy", Locale.ENGLISH);
+
+        protected final AppContext app;
+        protected final MainFrame frame;
+        protected final Layouts.Page page = new Layouts.Page();
+
+        BasePanel(AppContext app, MainFrame frame) {
+            super(new BorderLayout());
+            this.app = app;
+            this.frame = frame;
+            setBackground(Theme.background());
+            JScrollPane scroll = new JScrollPane(page);
+            scroll.setBorder(BorderFactory.createEmptyBorder());
+            scroll.setHorizontalScrollBarPolicy(JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
+            scroll.getViewport().setBackground(Theme.background());
+            add(scroll, BorderLayout.CENTER);
+        }
+
+        /** Reloads everything shown from the database. */
+        abstract void refresh();
+
+        /** Page controls shown in the header, or null. */
+        javax.swing.JComponent headerActions() {
+            return null;
+        }
+
+        /** One line under the page title. */
+        abstract String subtitle();
+
+        protected String money(BigDecimal value) {
+            return app.settings().user().getCurrency().format(value);
+        }
+
+        protected static void replace(JPanel holder, JComponent content) {
+            holder.removeAll();
+            holder.add(content);
+            holder.revalidate();
+            holder.repaint();
+        }
+
+        protected static JPanel holder() {
+            JPanel holder = new JPanel(new BorderLayout());
+            holder.setOpaque(false);
+            return holder;
+        }
+
+        /** Donut with a list of categories, their share and amount. */
+        protected JComponent breakdown(List<Map.Entry<Category, BigDecimal>> spending, int rows) {
+            if (spending.isEmpty()) {
+                return new EmptyState("Budgets", "No expenses", "Spending by category appears here.");
+            }
+            BigDecimal total = spending.stream().map(Map.Entry::getValue).reduce(BigDecimal.ZERO, BigDecimal::add);
+            JPanel list = Ui.column();
+            for (Map.Entry<Category, BigDecimal> entry : spending.stream().limit(rows).toList()) {
+                JLabel name = Ui.body(entry.getKey().getName() + "  "
+                        + Math.round(Money.percent(entry.getValue(), total)) + "%");
+                name.setIcon(Icons.text("", java.awt.Color.decode(entry.getKey().getColor()), Theme.text(), 10));
+                name.setIconTextGap(Theme.SM);
+                Ui.add(list, Ui.row(name, Ui.label(money(entry.getValue()), Theme.CAPTION, Font.BOLD,
+                        Theme.text())), Theme.SM);
+            }
+            if (spending.size() > rows) {
+                Ui.add(list, Ui.muted("+" + (spending.size() - rows) + " more in Financial Reports"), Theme.SM);
+            }
+            JPanel panel = new JPanel(new BorderLayout(0, Theme.MD));
+            panel.setOpaque(false);
+            panel.add(Charts.donut(spending, 170), BorderLayout.CENTER);
+            panel.add(list, BorderLayout.SOUTH);
+            return panel;
+        }
+    }
+
+    /** Fixed sidebar: brand, pages, account and sign out. */
+    static class NavigationSidebar extends JPanel {
+        private final Map<String, JToggleButton> items = new LinkedHashMap<>();
+        private final JPanel menu = Ui.column();
+        private final JLabel account = Ui.label("", Theme.BODY, Font.BOLD, Theme.text());
+        private final JLabel detail = Ui.muted("Local account");
+        private final JLabel avatar = new JLabel();
+
+        NavigationSidebar(List<String> pages, Consumer<String> navigate, Runnable signOut) {
+            super(new BorderLayout());
+            setBackground(Theme.surface());
+            setPreferredSize(new Dimension(Theme.SIDEBAR_WIDTH, 0));
+            setBorder(BorderFactory.createCompoundBorder(
+                    BorderFactory.createMatteBorder(0, 0, 0, 1, Theme.border()),
+                    BorderFactory.createEmptyBorder(Theme.XL, Theme.GAP, Theme.GAP, Theme.GAP)));
+
+            JLabel brand = Ui.label("Finora", 20f, Font.BOLD, Theme.text());
+            brand.setIcon(Icons.disc("up", Theme.LIME, Theme.INK, 34));
+            brand.setIconTextGap(Theme.MD);
+            brand.setBorder(BorderFactory.createEmptyBorder(0, Theme.SM, Theme.XL, 0));
+
+            String style = "background: " + Theme.hex(Theme.surface()) + "; foreground: " + Theme.hex(Theme.muted())
+                    + "; hoverBackground: " + Theme.hex(Theme.soft()) + "; selectedBackground: "
+                    + Theme.hex(Theme.isDark() ? Theme.INK_SOFT : Theme.INK)
+                    + "; borderWidth: 0; margin: 10,14,10,10; focusWidth: 0; innerFocusWidth: 0; focusedBackground: "
+                    + Theme.hex(Theme.soft());
+            ButtonGroup group = new ButtonGroup();
+            for (String name : pages) {
+                JToggleButton item = new JToggleButton(name) {
+                    @Override
+                    protected void fireStateChanged() {
+                        super.fireStateChanged();
+                        java.awt.Color ink = isSelected() ? java.awt.Color.WHITE : Theme.muted();
+                        setForeground(ink);
+                        setIcon(Icons.line(name, isSelected() ? Theme.LIME : ink));
+                    }
+                };
+                item.setName("nav:" + name);
+                item.setIcon(Icons.line(name, Theme.muted()));
+                item.setIconTextGap(Theme.MD);
+                item.setHorizontalAlignment(SwingConstants.LEFT);
+                item.putClientProperty("FlatLaf.style", style);
+                item.addActionListener(e -> navigate.accept(name));
+                item.setMaximumSize(new Dimension(Integer.MAX_VALUE, 42));
+                group.add(item);
+                items.put(name, item);
+                Ui.add(menu, item, Theme.XS);
+            }
+
+            JPanel top = new JPanel(new BorderLayout());
+            top.setOpaque(false);
+            top.add(brand, BorderLayout.NORTH);
+            top.add(menu, BorderLayout.CENTER);
+
+            JButton open = new JButton();
+            open.setName("account");
+            open.setLayout(new BorderLayout(Theme.SM, 0));
+            open.add(avatar, BorderLayout.WEST);
+            open.add(Ui.column(account, detail), BorderLayout.CENTER);
+            open.setToolTipText("Profile and settings");
+            open.getAccessibleContext().setAccessibleName("Profile and settings");
+            open.putClientProperty("JButton.buttonType", "borderless");
+            open.putClientProperty("FlatLaf.style", "margin: 0,0,0,0; arc: 14");
+            open.addActionListener(e -> navigate.accept("Settings"));
+            IconButton out = new IconButton("logout", "Log out", 32, signOut);
+            out.setName("logout");
+
+            JPanel bottom = new JPanel(new BorderLayout(Theme.XS, 0)) {
+                @Override
+                protected void paintComponent(Graphics graphics) {
+                    Graphics2D g = Icons.smooth(graphics);
+                    g.setColor(Theme.soft());
+                    g.fillRoundRect(0, 0, getWidth(), getHeight(), 24, 24);
+                    g.dispose();
+                }
+            };
+            bottom.setOpaque(false);
+            bottom.setBorder(BorderFactory.createEmptyBorder(8, 6, 8, 8));
+            bottom.add(open, BorderLayout.CENTER);
+            JPanel side = new JPanel(new java.awt.GridBagLayout());
+            side.setOpaque(false);
+            side.add(out);
+            bottom.add(side, BorderLayout.EAST);
+
+            add(top, BorderLayout.NORTH);
+            add(bottom, BorderLayout.SOUTH);
+        }
+
+        void select(String name) {
+            items.get(name).setSelected(true);
+        }
+
+        void showUser(User user) {
+            account.setText(user.getName());
+            avatar.setIcon(Icons.text(user.getName().substring(0, 1).toUpperCase(java.util.Locale.ROOT),
+                    Theme.LIME, Theme.INK, 36));
+            detail.setText("Local  ·  " + user.getCurrency().name());
+        }
+    }
+
+    /** Header: page title and description, month selector, notifications, theme, avatar. */
+    static class TopNavigation extends JPanel {
+        private final JLabel title = Ui.label("", 24f, Font.BOLD, Theme.text());
+        private final JLabel subtitle = Ui.muted("");
+        private final JButton monthLabel;
+        private final JPanel monthPill;
+        private final IconButton bell;
+        private final JButton avatar;
+        private List<Notice> notices = List.of();
+        private final JPanel pageActions = new JPanel(new java.awt.BorderLayout());
+
+        TopNavigation(Consumer<Integer> shiftMonth, Runnable thisMonth, Consumer<String> navigate,
+                      Runnable toggleTheme) {
+            super(new java.awt.BorderLayout(Theme.GAP, 0));
+            setBackground(Theme.background());
+            setBorder(BorderFactory.createEmptyBorder(Theme.LG, Theme.XL, Theme.MD, Theme.XL));
+
+            IconButton previous = new IconButton("left", "Previous month", Theme.CONTROL_HEIGHT, () -> shiftMonth.accept(-1));
+            previous.setName("previousMonth");
+            IconButton next = new IconButton("right", "Next month", Theme.CONTROL_HEIGHT, () -> shiftMonth.accept(1));
+            next.setName("nextMonth");
+            monthLabel = Ui.button("", thisMonth);
+            monthLabel.setName("monthLabel");
+            monthLabel.setToolTipText("Back to the current month");
+            monthLabel.setPreferredSize(new Dimension(150, Theme.CONTROL_HEIGHT));
+            monthPill = Ui.inline(previous, monthLabel, next);
+
+            bell = new IconButton("bell", "Notifications", Theme.CONTROL_HEIGHT, this::showNotices);
+            IconButton theme = new IconButton(Theme.isDark() ? "sun" : "moon",
+                    Theme.isDark() ? "Light mode" : "Dark mode", Theme.CONTROL_HEIGHT, toggleTheme);
+            theme.setName("themeToggle");
+            avatar = new JButton();
+            avatar.setName("avatar");
+            avatar.putClientProperty("JButton.buttonType", "borderless");
+            avatar.putClientProperty("FlatLaf.style", "margin: 0,0,0,0");
+            avatar.setPreferredSize(new Dimension(Theme.CONTROL_HEIGHT, Theme.CONTROL_HEIGHT));
+            avatar.addActionListener(e -> navigate.accept("Settings"));
+
+            JPanel actions = new JPanel(new GridBagLayout());
+            actions.setOpaque(false);
+            pageActions.setOpaque(false);
+            actions.add(Ui.inline(pageActions, monthPill, bell, theme, avatar));
+            add(Ui.column(title, subtitle), java.awt.BorderLayout.CENTER);
+            add(actions, java.awt.BorderLayout.EAST);
+            this.navigate = navigate;
+        }
+
+        private final Consumer<String> navigate;
+
+        void show(String page, String description, YearMonth month, boolean monthMatters,
+                  List<Notice> current, String userName, javax.swing.JComponent extra) {
+            pageActions.removeAll();
+            pageActions.setVisible(extra != null);
+            if (extra != null) {
+                level(extra);
+                pageActions.add(extra);
+            }
+            revalidate();
+            repaint();
+            title.setText(page);
+            subtitle.setText(description);
+            monthLabel.setText(month.format(BasePanel.MONTH));
+            monthPill.setVisible(monthMatters);
+            notices = current;
+            bell.setToolTipText(current.isEmpty() ? "No notifications" : current.size() + " notification(s)");
+            bell.setIcon(new javax.swing.Icon() {
+                @Override
+                public void paintIcon(java.awt.Component c, Graphics graphics, int x, int y) {
+                    Icons.line("bell", Theme.text()).paintIcon(c, graphics, x, y);
+                    if (!current.isEmpty()) {
+                        Graphics2D g = Icons.smooth(graphics);
+                        g.setColor(Theme.EXPENSE_FILL);
+                        g.fillOval(x + 11, y, 7, 7);
+                        g.dispose();
+                    }
+                }
+
+                @Override
+                public int getIconWidth() {
+                    return 18;
+                }
+
+                @Override
+                public int getIconHeight() {
+                    return 18;
+                }
+            });
+            avatar.setIcon(Icons.text(userName.substring(0, 1).toUpperCase(java.util.Locale.ROOT),
+                    Theme.isDark() ? Theme.LIME : Theme.INK, Theme.isDark() ? Theme.INK : Theme.LIME, 36));
+            avatar.setToolTipText(userName + ": profile and preferences");
+            avatar.getAccessibleContext().setAccessibleName("Profile");
+        }
+
+        /** Gives every button and drop-down in the header the same height. */
+        private static void level(java.awt.Component component) {
+            if (component instanceof javax.swing.JComboBox<?> combo) {
+                // Buttons paint 1px inside their bounds for the focus ring; combos do not.
+                combo.setPreferredSize(null);
+                combo.setPreferredSize(new Dimension(combo.getPreferredSize().width, Theme.CONTROL_HEIGHT - 2));
+            } else if (component instanceof javax.swing.AbstractButton) {
+                // FlatLaf raises the height and still sizes the width to the text.
+                ((javax.swing.JComponent) component).putClientProperty("JComponent.minimumHeight",
+                        Theme.CONTROL_HEIGHT);
+            } else if (component instanceof java.awt.Container container) {
+                for (java.awt.Component child : container.getComponents()) {
+                    level(child);
+                }
+            }
+        }
+
+        private void showNotices() {
+            JPopupMenu menu = new JPopupMenu();
+            menu.setName("notifications");
+            menu.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createLineBorder(Theme.border()),
+                    BorderFactory.createEmptyBorder(Theme.SM, Theme.SM, Theme.SM, Theme.SM)));
+            if (notices.isEmpty()) {
+                JMenuItem none = new JMenuItem("You're all caught up.");
+                none.setEnabled(false);
+                menu.add(none);
+            }
+            for (Notice notice : notices) {
+                JMenuItem item = new JMenuItem(notice.title() + "  ·  " + notice.detail());
+                item.putClientProperty("html.disable", Boolean.TRUE);
+                Color dot = notice.urgent() ? Theme.EXPENSE_FILL : Theme.WARNING_FILL;
+                item.setIcon(Icons.text("!", dot, Theme.INK, 18));
+                item.addActionListener(e -> navigate.accept(notice.page()));
+                menu.add(item);
+            }
+            menu.show(bell, bell.getWidth() - menu.getPreferredSize().width, bell.getHeight() + 6);
         }
     }
 }

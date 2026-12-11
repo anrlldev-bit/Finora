@@ -1,6 +1,7 @@
 package model;
 
 import exception.ValidationException;
+import model.Money.Currency;
 
 /** The person using the application and their preferences. */
 public class User {

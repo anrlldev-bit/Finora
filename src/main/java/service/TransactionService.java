@@ -1,17 +1,19 @@
 package service;
 
-import exception.InvalidTransactionException;
 import exception.ValidationException;
 import interfaces.TransactionRepository;
 import interfaces.UserRepository;
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeParseException;
+import java.time.format.ResolverStyle;
 import java.util.List;
 import model.Category;
 import model.PaymentMethod;
+import model.Transaction.TransactionFactory;
+import model.Transaction.TransactionFilter;
 import model.Transaction;
-import model.TransactionFactory;
-import model.TransactionFilter;
 import model.Wallet;
 
 /** Transaction operations. Depends on interfaces, never on SQLite classes. */
@@ -54,7 +56,7 @@ public class TransactionService {
      */
     public Transaction save(Transaction t, boolean allowOverBudget) {
         if (t == null) {
-            throw new InvalidTransactionException("No transaction to save.");
+            throw new ValidationException("No transaction to save.");
         }
         t.validate();
         if (!allowOverBudget && users.load().isConfirmOverBudget()) {
@@ -64,7 +66,7 @@ public class TransactionService {
             return repository.save(t);
         }
         if (repository.findById(t.getId()).isEmpty()) {
-            throw new InvalidTransactionException("This transaction no longer exists.");
+            throw new ValidationException("This transaction no longer exists.");
         }
         repository.update(t);
         return t;
@@ -96,5 +98,30 @@ public class TransactionService {
 
     public BigDecimal totalBalance() {
         return new Wallet(findAll()).calculateBalance();
+    }
+
+    /** Converts user text into values, with readable errors. */
+    public final static class InputParser {
+        private static final DateTimeFormatter DATE =
+                DateTimeFormatter.ofPattern("uuuu-MM-dd").withResolverStyle(ResolverStyle.STRICT);
+
+        private InputParser() {
+        }
+
+        public static LocalDate date(String text, String field) {
+            if (text == null || text.isBlank()) {
+                throw new ValidationException(field + " is required (YYYY-MM-DD).");
+            }
+            try {
+                return LocalDate.parse(text.trim(), DATE);
+            } catch (DateTimeParseException e) {
+                throw new ValidationException(field + " is not a real date. Use YYYY-MM-DD, e.g. "
+                        + LocalDate.now() + ".");
+            }
+        }
+
+        public static LocalDate optionalDate(String text, String field) {
+            return text == null || text.isBlank() ? null : date(text, field);
+        }
     }
 }

@@ -10,6 +10,14 @@ import javax.swing.JPanel;
 import javax.swing.JTextField;
 import model.Money;
 import model.SavingsGoal;
+import view.Card.SavingsGoalCard;
+import view.Card.SummaryCard;
+import view.MainFrame.BasePanel;
+import view.ModalDialog.ToastNotification;
+import view.Ui.DateField;
+import view.Ui.EmptyState;
+import view.Ui.Layouts;
+import view.Ui.PrimaryButton;
 
 class SavingsPanel extends BasePanel {
     private final JPanel body = holder();

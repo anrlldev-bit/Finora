@@ -1,23 +1,25 @@
 package service;
 
 import exception.BudgetExceededException;
-import exception.DuplicateDataException;
 import exception.ValidationException;
 import interfaces.BudgetRepository;
 import interfaces.TransactionRepository;
 import interfaces.UserRepository;
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import model.Budget.BudgetStatus;
 import model.Budget;
-import model.BudgetStatus;
 import model.Category;
+import model.SavingsGoal;
+import model.Transaction.TransactionFilter;
 import model.Transaction;
-import model.TransactionFilter;
 import model.Wallet;
+import service.BudgetService.BudgetProgress;
 
 /** Budget rules and progress calculations. */
 public class BudgetService {
@@ -35,7 +37,7 @@ public class BudgetService {
     /** Creates a budget; one month can hold one budget per category plus one overall. */
     public Budget createBudget(YearMonth month, Category category, String limitText) {
         if (lookup(month).containsKey(Budget.key(month, category))) {
-            throw new DuplicateDataException(
+            throw new ValidationException(
                     "That budget already exists for " + month + ". Use Edit to change it.");
         }
         return budgets.save(new Budget(0, month, category, parse(limitText)));
@@ -138,5 +140,45 @@ public class BudgetService {
 
     private List<Transaction> monthTransactions(YearMonth month) {
         return transactions.find(TransactionFilter.between(month.atDay(1), month.atEndOfMonth()));
+    }
+
+    /** A budget together with what has been spent against it. */
+    public record BudgetProgress(Budget budget, BigDecimal spent, BigDecimal remaining,
+                                 double percent, BudgetStatus status) {
+    }
+
+    /** Things the user should look at, derived from budgets and savings goals. */
+    public static class NotificationService {
+
+        /** page is the screen that deals with the notice. */
+        public record Notice(String title, String detail, String page, boolean urgent) {
+        }
+
+        private final BudgetService budgets;
+        private final SavingsService savings;
+
+        public NotificationService(BudgetService budgets, SavingsService savings) {
+            this.budgets = budgets;
+            this.savings = savings;
+        }
+
+        public List<Notice> notices(YearMonth month, LocalDate today) {
+            List<Notice> notices = new ArrayList<>();
+            for (BudgetProgress p : budgets.alerts(month)) {
+                boolean over = p.status() == BudgetStatus.EXCEEDED;
+                notices.add(new Notice(p.budget().getName() + (over ? " exceeded" : " near its limit"),
+                        Math.round(p.percent()) + "% used in " + month, "Budgets", over));
+            }
+            for (SavingsGoal goal : savings.findAll()) {
+                if (goal.isOverdue(today)) {
+                    notices.add(new Notice(goal.getName() + " is overdue",
+                            "Deadline was " + goal.getDeadline(), "Savings Goals", true));
+                } else if (!goal.isCompleted() && !goal.getDeadline().isAfter(today.plusDays(30))) {
+                    notices.add(new Notice(goal.getName() + " is due soon",
+                            "Deadline " + goal.getDeadline(), "Savings Goals", false));
+                }
+            }
+            return notices;
+        }
     }
 }

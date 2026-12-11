@@ -12,7 +12,16 @@ import javax.swing.JPanel;
 import javax.swing.JTextField;
 import javax.swing.JToggleButton;
 import model.Category;
-import model.TransactionFactory;
+import model.Transaction.TransactionFactory;
+import view.MainFrame.BasePanel;
+import view.ModalDialog.ToastNotification;
+import view.ModalDialog.TransactionDialog;
+import view.Theme.CategoryIcons;
+import view.Theme.Icons;
+import view.Ui.FilterDropdown;
+import view.Ui.IconButton;
+import view.Ui.Layouts;
+import view.Ui.PrimaryButton;
 
 class CategoryPanel extends BasePanel {
     private static final String[] COLOURS = {"#10B981", "#14B8A6", "#0EA5E9", "#3B82F6", "#6366F1",

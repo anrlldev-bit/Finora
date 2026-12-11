@@ -79,4 +79,18 @@ public class Budget {
     public void setLimit(BigDecimal limit) {
         this.limit = Money.requirePositive(limit, "Budget limit");
     }
+
+    public enum BudgetStatus {
+        SAFE("Safe"), WARNING("Warning"), EXCEEDED("Exceeded");
+
+        private final String label;
+
+        BudgetStatus(String label) {
+            this.label = label;
+        }
+
+        public String label() {
+            return label;
+        }
+    }
 }

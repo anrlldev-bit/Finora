@@ -1,5 +1,7 @@
 package view;
 
+import app.AppContext;
+import exception.BudgetExceededException;
 import exception.FinoraException;
 import java.awt.BorderLayout;
 import java.awt.Color;
@@ -8,6 +10,7 @@ import java.awt.Dialog;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.Font;
+import java.awt.Graphics2D;
 import java.awt.Graphics;
 import java.awt.GraphicsDevice;
 import java.awt.Point;
@@ -15,18 +18,34 @@ import java.awt.Window;
 import java.awt.event.KeyEvent;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
+import java.time.LocalDate;
+import java.time.YearMonth;
 import java.util.function.BooleanSupplier;
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import javax.swing.JComponent;
 import javax.swing.JDialog;
 import javax.swing.JLabel;
+import javax.swing.JLayeredPane;
 import javax.swing.JPanel;
 import javax.swing.JRootPane;
+import javax.swing.JTextField;
 import javax.swing.KeyStroke;
 import javax.swing.RootPaneContainer;
 import javax.swing.SwingUtilities;
 import javax.swing.Timer;
+import model.Category;
+import model.Expense;
+import model.PaymentMethod;
+import model.Transaction.TransactionFactory;
+import model.Transaction;
+import service.BudgetService.BudgetProgress;
+import service.TransactionService;
+import view.ModalDialog.ToastNotification;
+import view.Theme.Icons;
+import view.Ui.DateField;
+import view.Ui.FilterDropdown;
+import view.Ui.PrimaryButton;
 
 /**
  * Rounded modal that fades in over a dimmed window. For forms, the save callback
@@ -227,5 +246,169 @@ class ModalDialog extends JDialog {
         dialog.actions.add(accept);
         dialog.present();
         return answer[0];
+    }
+
+    /** Short slide-in message at the bottom right of the window. */
+    static class ToastNotification extends JLabel {
+
+        private ToastNotification(String message, Color dot) {
+            super(message);
+            setName("toast");
+            putClientProperty("html.disable", Boolean.TRUE);
+            setIcon(Icons.text("•", dot, Theme.INK, 14));
+            setIconTextGap(Theme.SM);
+            setForeground(Color.WHITE);
+            setFont(Theme.font(java.awt.Font.PLAIN, Theme.BODY));
+            setBorder(BorderFactory.createEmptyBorder(12, 16, 12, 20));
+        }
+
+        static void success(Component source, String message) {
+            show(source, message, Theme.LIME);
+        }
+
+        static void warning(Component source, String message) {
+            show(source, message, Theme.WARNING_FILL);
+        }
+
+        static void error(Component source, String message) {
+            show(source, message, Theme.EXPENSE_FILL);
+        }
+
+        private static void show(Component source, String message, Color dot) {
+            Component root = source instanceof RootPaneContainer ? source : SwingUtilities.getWindowAncestor(source);
+            if (!(root instanceof RootPaneContainer container)) {
+                return;
+            }
+            JLayeredPane layers = container.getLayeredPane();
+            for (Component old : layers.getComponentsInLayer(JLayeredPane.POPUP_LAYER)) {
+                if (old instanceof ToastNotification) {
+                    layers.remove(old);
+                }
+            }
+            ToastNotification toast = new ToastNotification(message, dot);
+            Dimension size = toast.getPreferredSize();
+            int width = Math.min(size.width, layers.getWidth() - 48);
+            int x = layers.getWidth() - width - 24;
+            int target = layers.getHeight() - size.height - 24;
+            toast.setBounds(x, target + 24, width, size.height);
+            layers.add(toast, JLayeredPane.POPUP_LAYER);
+            Timer slide = new Timer(15, null);
+            slide.addActionListener(e -> {
+                int y = Math.max(target, toast.getY() - 4);
+                toast.setLocation(x, y);
+                if (y == target) {
+                    slide.stop();
+                }
+            });
+            slide.start();
+            Timer hide = new Timer(3500, e -> {
+                layers.remove(toast);
+                layers.repaint();
+            });
+            hide.setRepeats(false);
+            hide.start();
+        }
+
+        @Override
+        protected void paintComponent(Graphics graphics) {
+            Graphics2D g = Icons.smooth(graphics);
+            g.setColor(Theme.isDark() ? new Color(0x303030) : Theme.INK);
+            g.fillRoundRect(0, 0, getWidth(), getHeight(), 28, 28);
+            g.dispose();
+            super.paintComponent(graphics);
+        }
+    }
+
+    /** Add and edit dialog; all rules live in TransactionService. */
+    final static class TransactionDialog {
+
+        private TransactionDialog() {
+        }
+
+        static String typeLabel(String code) {
+            return code == null ? "All types"
+                    : code.charAt(0) + code.substring(1).toLowerCase(java.util.Locale.ROOT);
+        }
+
+        /** existing is null when adding; startType preselects a type for new records. */
+        static void open(Component parent, AppContext app, Transaction existing, String startType,
+                         Runnable onSaved) {
+            ModalDialog dialog = new ModalDialog(parent,
+                    existing == null ? "Add transaction" : "Edit transaction");
+
+            FilterDropdown<String> type = new FilterDropdown<>("Type", TransactionDialog::typeLabel);
+            TransactionFactory.types().forEach(type::addItem);
+            JTextField title = new JTextField(24);
+            JTextField amount = new JTextField();
+            amount.putClientProperty("JTextField.placeholderText",
+                    "e.g. " + app.settings().user().getCurrency().example());
+            FilterDropdown<Category> category = new FilterDropdown<>("Category",
+                    c -> c == null ? "" : c.getName());
+            DateField date = new DateField();
+            date.setText(LocalDate.now().toString());
+            FilterDropdown<PaymentMethod> method = new FilterDropdown<>("Payment method",
+                    m -> m == null ? "" : m.getName());
+            app.settings().paymentMethods().forEach(method::addItem);
+            JTextField description = new JTextField();
+
+            Runnable loadCategories = () -> {
+                category.removeAllItems();
+                app.categories().findByType((String) type.getSelectedItem()).forEach(category::addItem);
+            };
+            type.setSelectedItem(existing != null ? existing.getTransactionType()
+                    : startType != null ? startType : Expense.TYPE);
+            loadCategories.run();
+            type.addActionListener(e -> Ui.run(dialog, loadCategories));
+
+            if (existing != null) {
+                title.setText(existing.getTitle());
+                amount.setText(app.settings().user().getCurrency().formatPlain(existing.getAmount()));
+                category.setSelectedItem(existing.getCategory());
+                date.setText(existing.getDate().toString());
+                method.setSelectedItem(existing.getPaymentMethod());
+                description.setText(existing.getDescription());
+            }
+
+            dialog.field("Type", type);
+            dialog.field("Title", title);
+            dialog.field("Amount", amount);
+            dialog.field("Category", category);
+            dialog.field("Date", date);
+            dialog.field("Payment method", method);
+            dialog.field("Description", description);
+
+            dialog.open("Save", () -> {
+                Transaction t = app.transactions().build(existing == null ? 0 : existing.getId(),
+                        new TransactionService.Form((String) type.getSelectedItem(), title.getText(),
+                                amount.getText(), (Category) category.getSelectedItem(), date.getText(),
+                                (PaymentMethod) method.getSelectedItem(), description.getText()));
+                try {
+                    app.transactions().save(t, false);
+                } catch (BudgetExceededException e) {
+                    if (!ModalDialog.confirm(dialog, "Budget exceeded", e.getMessage() + "\n\nSave it anyway?",
+                            "Save anyway")) {
+                        return false;
+                    }
+                    app.transactions().save(t, true);
+                }
+                onSaved.run();
+                notifyResult(parent, app, t);
+                return true;
+            });
+        }
+
+        /** Success message, replaced by a budget warning when the month is close to a limit. */
+        private static void notifyResult(Component parent, AppContext app, Transaction t) {
+            if (t.calculateBalanceImpact().signum() < 0) {
+                for (BudgetProgress p : app.budgets().alerts(YearMonth.from(t.getDate()))) {
+                    if (p.budget().isOverall() || p.budget().getCategory().equals(t.getCategory())) {
+                        ToastNotification.warning(parent, "Saved. " + p.budget().getName() + " is at "
+                                + Math.round(p.percent()) + "% (" + p.status().label() + ")");
+                        return;
+                    }
+                }
+            }
+            ToastNotification.success(parent, "Transaction saved");
+        }
     }
 }

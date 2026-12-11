@@ -30,6 +30,8 @@ The sidebar holds the account and **Log out**, which returns to the landing page
 
 Shared tokens (colour, type, spacing, radius, sizes) live in `view/Theme.java`. Reusable components: `SummaryCard`, `FinancialChartCard`, `TransactionTable`, `BudgetProgressCard`, `SavingsGoalCard`, `NavigationSidebar`, `TopNavigation`, `PrimaryButton`, `IconButton`, `ModalDialog`, `FilterDropdown`, `EmptyState`, `ToastNotification`, all built on the `Card` surface and the layout managers in `Layouts`.
 
+To keep the project at 53 source files, small helper types live as static nested classes next to the class they belong to: `Money.Currency`, `Budget.BudgetStatus`, `Transaction.TransactionFactory`, `Transaction.TransactionFilter`, `BudgetService.BudgetProgress`, `BudgetService.NotificationService`, `TransactionService.InputParser`, `Theme.Icons`, `Ui.Layouts` and the small controls in `Ui`, the card types and `Charts` in `Card`, `ModalDialog.ToastNotification`, `ModalDialog.TransactionDialog`, `MainFrame.BasePanel`, `MainFrame.NavigationSidebar`, `MainFrame.TopNavigation`, `AuthPanel.LandingPanel` and `TransactionPanel.TransactionTable`.
+
 Rules worth knowing:
 
 - **Total balance** = all income minus all expenses.
@@ -207,16 +209,11 @@ All extend the unchecked `FinoraException`, whose message is shown to the user.
 
 | Exception | Raised when |
 |---|---|
-| `InvalidTransactionException` | Missing title or category, category of the wrong type, date out of range |
-| `InvalidAmountException` | Empty, non-numeric, zero, negative or oversized amount; contribution above the remaining target |
-| `InsufficientBalanceException` | Contribution above the available balance |
 | `BudgetExceededException` | Expense would pass a budget; the UI asks whether to save anyway |
-| `ValidationException` | Bad date or other form input |
-| `DuplicateDataException` | Same category, budget, goal or payment method twice |
-| `CategoryInUseException` | Deleting a used category without a replacement |
+| `ValidationException` | Any invalid input or rule: missing title, wrong amount, bad date, duplicate name, contribution above the balance, deleting a used category |
 | `DataAccessException` | Database cannot be opened, read or written |
 
-`Ui.run` and `FormDialog` catch these. Dialogs stay open so input is not lost. An uncaught-exception handler in `Main` shows a dialog for anything unexpected.
+`Ui.run` and `ModalDialog` catch these. Dialogs stay open so input is not lost. An uncaught-exception handler in `Main` shows a dialog for anything unexpected.
 
 ## 12. Collection Framework usage
 

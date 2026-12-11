@@ -2,16 +2,10 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-
 import app.Accounts;
 import app.AppContext;
 import exception.BudgetExceededException;
-import exception.CategoryInUseException;
 import exception.DataAccessException;
-import exception.DuplicateDataException;
-import exception.InsufficientBalanceException;
-import exception.InvalidAmountException;
-import exception.InvalidTransactionException;
 import exception.ValidationException;
 import java.io.IOException;
 import java.math.BigDecimal;
@@ -20,17 +14,17 @@ import java.nio.file.Path;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.List;
-import model.BudgetStatus;
+import model.Budget.BudgetStatus;
 import model.Category;
-import model.Currency;
 import model.Expense;
 import model.FinancialReport;
 import model.Income;
+import model.Money.Currency;
 import model.PaymentMethod;
 import model.SavingsGoal;
+import model.Transaction.TransactionFactory;
+import model.Transaction.TransactionFilter;
 import model.Transaction;
-import model.TransactionFactory;
-import model.TransactionFilter;
 import model.Wallet;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -145,7 +139,7 @@ class FinoraTest {
 
         app.transactions().delete(t.getId());
         assertEquals(1, app.transactions().findAll().size());
-        assertThrows(InvalidTransactionException.class, () -> app.transactions().save(edited, true));
+        assertThrows(ValidationException.class, () -> app.transactions().save(edited, true));
     }
 
     private List<Transaction> search(String keyword, String type, Category category) {
@@ -155,15 +149,15 @@ class FinoraTest {
     @Test
     void invalidInputIsRejected() {
         for (String bad : new String[]{"", "-5", "0", "abc", "1.5", "1,234", "99999999999999999"}) {
-            assertThrows(InvalidAmountException.class, () -> build(Expense.TYPE, "x", bad, "Food"), bad);
+            assertThrows(ValidationException.class, () -> build(Expense.TYPE, "x", bad, "Food"), bad);
         }
-        assertThrows(InvalidTransactionException.class, () -> build(Expense.TYPE, "  ", "5", "Food"));
-        assertThrows(InvalidTransactionException.class, () -> build(Expense.TYPE, "x", "5", "Salary"));
+        assertThrows(ValidationException.class, () -> build(Expense.TYPE, "  ", "5", "Food"));
+        assertThrows(ValidationException.class, () -> build(Expense.TYPE, "x", "5", "Salary"));
         for (String date : new String[]{"", "2026-02-30", "tomorrow"}) {
             assertThrows(ValidationException.class, () -> app.transactions().build(0,
                     new TransactionService.Form(Expense.TYPE, "x", "5", category("Food"), date, cash(), "")));
         }
-        assertThrows(InvalidTransactionException.class, () -> app.transactions().build(0,
+        assertThrows(ValidationException.class, () -> app.transactions().build(0,
                 new TransactionService.Form(Expense.TYPE, "x", "5", null, today.toString(), cash(), "")));
         money("1250000.50", Currency.IDR.parse("1.250.000,50", "a"));
         money("1250000.50", Currency.USD.parse("1,250,000.50", "a"));
@@ -176,11 +170,11 @@ class FinoraTest {
     @Test
     void categoryRules() {
         app.categories().save(0, "Pets", Expense.TYPE, "●", "#112233");
-        assertThrows(DuplicateDataException.class,
+        assertThrows(ValidationException.class,
                 () -> app.categories().save(0, "pets", Expense.TYPE, "●", "#112233"));
         add(Expense.TYPE, "Vet", "9.000", "Pets");
         Category pets = category("Pets");
-        assertThrows(CategoryInUseException.class, () -> app.categories().delete(pets, null));
+        assertThrows(ValidationException.class, () -> app.categories().delete(pets, null));
         assertThrows(ValidationException.class, () -> app.categories().delete(pets, category("Salary")));
         assertThrows(ValidationException.class,
                 () -> app.categories().save(pets.getId(), "Pets", Income.TYPE, "●", "#112233"));
@@ -192,7 +186,7 @@ class FinoraTest {
     @Test
     void paymentMethodRules() {
         app.settings().savePaymentMethod(0, "Voucher");
-        assertThrows(DuplicateDataException.class, () -> app.settings().savePaymentMethod(0, "voucher"));
+        assertThrows(ValidationException.class, () -> app.settings().savePaymentMethod(0, "voucher"));
         add(Expense.TYPE, "x", "1.000", "Food");
         assertThrows(ValidationException.class, () -> app.settings().deletePaymentMethod(cash()));
         app.settings().deletePaymentMethod(app.settings().paymentMethods().get(5));
@@ -203,7 +197,7 @@ class FinoraTest {
     void budgetProgressStatusAndWarnings() {
         app.budgets().createBudget(month, null, "100.000");
         app.budgets().createBudget(month, category("Food"), "50.000");
-        assertThrows(DuplicateDataException.class, () -> app.budgets().createBudget(month, null, "1"));
+        assertThrows(ValidationException.class, () -> app.budgets().createBudget(month, null, "1"));
 
         add(Expense.TYPE, "a", "30.000", "Food");
         assertEquals(BudgetStatus.SAFE, app.budgets().progress(month).get(0).status());
@@ -232,7 +226,7 @@ class FinoraTest {
         add(Income.TYPE, "Pay", "100.000", "Salary");
         String deadline = today.plusMonths(3).toString();
         app.savings().create("Laptop", "500.000", "20.000", deadline, "");
-        assertThrows(DuplicateDataException.class,
+        assertThrows(ValidationException.class,
                 () -> app.savings().create("laptop", "1.000", "", deadline, ""));
         assertThrows(ValidationException.class,
                 () -> app.savings().create("Old", "1.000", "", today.minusDays(1).toString(), ""));
@@ -245,10 +239,10 @@ class FinoraTest {
         money("50000", app.savings().availableBalance());
 
         SavingsGoal current = goal;
-        assertThrows(InsufficientBalanceException.class, () -> app.savings().contribute(current, "60.000"));
-        assertThrows(InvalidAmountException.class, () -> app.savings().contribute(current, "0"));
-        assertThrows(InvalidAmountException.class, () -> app.savings().contribute(current, "999.000"));
-        assertThrows(InvalidAmountException.class,
+        assertThrows(ValidationException.class, () -> app.savings().contribute(current, "60.000"));
+        assertThrows(ValidationException.class, () -> app.savings().contribute(current, "0"));
+        assertThrows(ValidationException.class, () -> app.savings().contribute(current, "999.000"));
+        assertThrows(ValidationException.class,
                 () -> app.savings().update(current, "Laptop", "10.000", deadline, ""));
         app.savings().update(current, "Notebook", "50.000", deadline, "d");
         assertTrue(app.savings().findAll().get(0).isCompleted());
@@ -310,7 +304,7 @@ class FinoraTest {
             assertThrows(ValidationException.class, () -> accounts.login("Sari", one));
             // The first account takes over the records that already exist.
             assertEquals(1, accounts.register("Sari", one, one).transactions().findAll().size());
-            assertThrows(DuplicateDataException.class, () -> accounts.register("sari", two, two));
+            assertThrows(ValidationException.class, () -> accounts.register("sari", two, two));
             assertThrows(ValidationException.class, () -> accounts.register("Budi", two, one));
             assertTrue(Files.notExists(directory.resolve("accounts").resolve("account-2.db")));
             assertTrue(accounts.register("Budi", two, two).transactions().findAll().isEmpty());

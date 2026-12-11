@@ -1,8 +1,13 @@
 package model;
 
-import exception.InvalidTransactionException;
+import exception.ValidationException;
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.function.Supplier;
 
 /**
  * Common state of every money movement. Subclasses decide what the movement does
@@ -31,23 +36,23 @@ public abstract class Transaction {
     /** Checks that every required field is present and consistent. */
     public void validate() {
         if (title == null) {
-            throw new InvalidTransactionException("Title is required.");
+            throw new ValidationException("Title is required.");
         }
         if (amount == null) {
-            throw new InvalidTransactionException("Amount is required.");
+            throw new ValidationException("Amount is required.");
         }
         if (category == null) {
-            throw new InvalidTransactionException("Please choose a category.");
+            throw new ValidationException("Please choose a category.");
         }
         if (!category.getType().equals(getTransactionType())) {
-            throw new InvalidTransactionException("Category \"" + category.getName()
+            throw new ValidationException("Category \"" + category.getName()
                     + "\" cannot be used for this transaction type.");
         }
         if (date == null) {
-            throw new InvalidTransactionException("Date is required.");
+            throw new ValidationException("Date is required.");
         }
         if (paymentMethod == null) {
-            throw new InvalidTransactionException("Please choose a payment method.");
+            throw new ValidationException("Please choose a payment method.");
         }
     }
 
@@ -65,10 +70,10 @@ public abstract class Transaction {
 
     public void setTitle(String title) {
         if (title == null || title.isBlank()) {
-            throw new InvalidTransactionException("Title is required.");
+            throw new ValidationException("Title is required.");
         }
         if (title.trim().length() > 100) {
-            throw new InvalidTransactionException("Title must be 100 characters or fewer.");
+            throw new ValidationException("Title must be 100 characters or fewer.");
         }
         this.title = title.trim();
     }
@@ -95,10 +100,10 @@ public abstract class Transaction {
 
     public void setDate(LocalDate date) {
         if (date == null) {
-            throw new InvalidTransactionException("Date is required.");
+            throw new ValidationException("Date is required.");
         }
         if (date.isBefore(EARLIEST_DATE) || date.isAfter(LocalDate.now().plusYears(1))) {
-            throw new InvalidTransactionException(
+            throw new ValidationException(
                     "Date must be between 2000-01-01 and one year from today.");
         }
         this.date = date;
@@ -119,8 +124,52 @@ public abstract class Transaction {
     public void setDescription(String description) {
         String value = description == null ? "" : description.trim();
         if (value.length() > 500) {
-            throw new InvalidTransactionException("Description must be 500 characters or fewer.");
+            throw new ValidationException("Description must be 500 characters or fewer.");
         }
         this.description = value;
+    }
+
+    /** Search criteria; a null field means "any". */
+    public record TransactionFilter(String keyword, String type, Integer categoryId,
+                                    LocalDate from, LocalDate to) {
+        public static TransactionFilter all() {
+            return new TransactionFilter(null, null, null, null, null);
+        }
+
+        public static TransactionFilter between(LocalDate from, LocalDate to) {
+            return new TransactionFilter(null, null, null, from, to);
+        }
+    }
+
+    /**
+     * Registry of transaction types. A new type is added by writing a subclass of
+     * Transaction and registering it; processing code does not change.
+     */
+    public final static class TransactionFactory {
+        private static final Map<String, Supplier<Transaction>> TYPES = new LinkedHashMap<>();
+
+        static {
+            register(Income.TYPE, Income::new);
+            register(Expense.TYPE, Expense::new);
+        }
+
+        private TransactionFactory() {
+        }
+
+        public static void register(String type, Supplier<Transaction> constructor) {
+            TYPES.put(type, constructor);
+        }
+
+        public static Transaction create(String type) {
+            Supplier<Transaction> constructor = TYPES.get(type);
+            if (constructor == null) {
+                throw new ValidationException("Unknown transaction type: " + type);
+            }
+            return constructor.get();
+        }
+
+        public static List<String> types() {
+            return new ArrayList<>(TYPES.keySet());
+        }
     }
 }

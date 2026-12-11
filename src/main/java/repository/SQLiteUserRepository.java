@@ -3,7 +3,7 @@ package repository;
 import database.DatabaseManager;
 import interfaces.UserRepository;
 import java.util.Optional;
-import model.Currency;
+import model.Money.Currency;
 import model.User;
 
 public class SQLiteUserRepository implements UserRepository {

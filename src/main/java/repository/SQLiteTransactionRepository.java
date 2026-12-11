@@ -11,9 +11,9 @@ import java.util.Optional;
 import model.Category;
 import model.Money;
 import model.PaymentMethod;
+import model.Transaction.TransactionFactory;
+import model.Transaction.TransactionFilter;
 import model.Transaction;
-import model.TransactionFactory;
-import model.TransactionFilter;
 
 public class SQLiteTransactionRepository implements TransactionRepository {
     private static final String SELECT = """

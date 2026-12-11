@@ -8,8 +8,16 @@ import javax.swing.JPanel;
 import javax.swing.JTextField;
 import model.Category;
 import model.Expense;
-import service.BudgetProgress;
+import service.BudgetService.BudgetProgress;
 import service.BudgetService.Overview;
+import view.Card.BudgetProgressCard;
+import view.Card.SummaryCard;
+import view.MainFrame.BasePanel;
+import view.ModalDialog.ToastNotification;
+import view.Ui.EmptyState;
+import view.Ui.FilterDropdown;
+import view.Ui.Layouts;
+import view.Ui.PrimaryButton;
 
 class BudgetPanel extends BasePanel {
     private final JPanel body = holder();

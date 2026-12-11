@@ -4,7 +4,7 @@ import exception.ValidationException;
 import interfaces.PaymentMethodRepository;
 import interfaces.UserRepository;
 import java.util.List;
-import model.Currency;
+import model.Money.Currency;
 import model.PaymentMethod;
 import model.User;
 

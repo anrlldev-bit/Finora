@@ -1,7 +1,5 @@
 package service;
 
-import exception.InsufficientBalanceException;
-import exception.InvalidAmountException;
 import exception.ValidationException;
 import interfaces.SavingsRepository;
 import interfaces.TransactionRepository;
@@ -10,8 +8,9 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
 import model.SavingsGoal;
-import model.TransactionFilter;
+import model.Transaction.TransactionFilter;
 import model.Wallet;
+import service.TransactionService.InputParser;
 
 /** Savings goals. Saved money is reserved out of the total balance. */
 public class SavingsService {
@@ -61,7 +60,7 @@ public class SavingsService {
                        String description) {
         BigDecimal newTarget = users.load().getCurrency().parse(target, "Target amount");
         if (newTarget.compareTo(goal.getCurrentAmount()) < 0) {
-            throw new InvalidAmountException("Target cannot be lower than the amount already saved.");
+            throw new ValidationException("Target cannot be lower than the amount already saved.");
         }
         savings.update(new SavingsGoal(goal.getId(), name, newTarget,
                 InputParser.date(deadline, "Deadline"), description));
@@ -88,7 +87,7 @@ public class SavingsService {
     private void requireAvailable(BigDecimal amount) {
         BigDecimal available = availableBalance();
         if (amount.compareTo(available) > 0) {
-            throw new InsufficientBalanceException("Not enough available balance. You have "
+            throw new ValidationException("Not enough available balance. You have "
                     + users.load().getCurrency().format(available) + " that is not already saved.");
         }
     }

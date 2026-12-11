@@ -1,7 +1,5 @@
 package service;
 
-import exception.CategoryInUseException;
-import exception.DuplicateDataException;
 import exception.ValidationException;
 import interfaces.CategoryRepository;
 import java.util.List;
@@ -28,7 +26,7 @@ public class CategoryService {
         for (Category other : findAll()) {
             if (other.getId() != id && other.getType().equals(type)
                     && other.getName().equalsIgnoreCase(category.getName())) {
-                throw new DuplicateDataException("A category with this name already exists.");
+                throw new ValidationException("A category with this name already exists.");
             }
             if (id != 0 && other.getId() == id && !other.getType().equals(type) && usage(other) > 0) {
                 throw new ValidationException("The type of a category in use cannot be changed.");
@@ -52,7 +50,7 @@ public class CategoryService {
     public void delete(Category category, Category replacement) {
         int used = usage(category);
         if (used > 0 && replacement == null) {
-            throw new CategoryInUseException("\"" + category.getName() + "\" is used by " + used
+            throw new ValidationException("\"" + category.getName() + "\" is used by " + used
                     + " transaction(s). Choose a category to move them to.");
         }
         if (replacement != null && (replacement.equals(category)

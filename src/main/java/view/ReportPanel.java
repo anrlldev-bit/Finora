@@ -17,6 +17,15 @@ import javax.swing.SwingWorker;
 import model.FinancialReport;
 import model.SavingsGoal;
 import service.ReportService.Summary;
+import view.Card.Charts;
+import view.Card.FinancialChartCard;
+import view.Card.SummaryCard;
+import view.MainFrame.BasePanel;
+import view.ModalDialog.ToastNotification;
+import view.Theme.Icons;
+import view.Ui.FilterDropdown;
+import view.Ui.Layouts;
+import view.Ui.PrimaryButton;
 
 class ReportPanel extends BasePanel {
     private final FilterDropdown<Month> month = new FilterDropdown<>("reportMonth",

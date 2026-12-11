@@ -1,8 +1,8 @@
 package database;
 
 import exception.DataAccessException;
-import exception.DuplicateDataException;
 import exception.FinoraException;
+import exception.ValidationException;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -232,7 +232,7 @@ public class DatabaseManager implements AutoCloseable {
     private static FinoraException translate(SQLException e) {
         String message = String.valueOf(e.getMessage());
         if (message.contains("UNIQUE")) {
-            return new DuplicateDataException("A record with the same name or period already exists.");
+            return new ValidationException("A record with the same name or period already exists.");
         }
         return new DataAccessException("Database error: " + message, e);
     }

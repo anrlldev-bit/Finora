@@ -287,10 +287,10 @@ class UiWalkthroughTest {
         click("Save preferences");
         assertEquals("Demo Student", app.settings().user().getName());
         assertEquals(75, app.settings().user().getWarningThreshold());
-        edt(() -> combo("currency").setSelectedItem(model.Currency.USD));
+        edt(() -> combo("currency").setSelectedItem(model.Money.Currency.USD));
         click("Save preferences");
-        assertEquals(model.Currency.USD, app.settings().user().getCurrency());
-        edt(() -> combo("currency").setSelectedItem(model.Currency.IDR));
+        assertEquals(model.Money.Currency.USD, app.settings().user().getCurrency());
+        edt(() -> combo("currency").setSelectedItem(model.Money.Currency.IDR));
         click("Save preferences");
 
         click("Add method");

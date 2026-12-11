@@ -2,8 +2,8 @@ package interfaces;
 
 import java.util.List;
 import java.util.Optional;
+import model.Transaction.TransactionFilter;
 import model.Transaction;
-import model.TransactionFilter;
 
 public interface TransactionRepository {
     Transaction save(Transaction transaction);
