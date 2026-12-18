@@ -1,6 +1,6 @@
 package exception;
 
-/** The database could not be opened, read or written. */
+/** Database tidak dapat dibuka, dibaca, atau ditulis. */
 public class DataAccessException extends FinoraException {
     public DataAccessException(String message, Throwable cause) {
         super(message, cause);

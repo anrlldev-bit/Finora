@@ -12,7 +12,7 @@ import model.Transaction.TransactionFilter;
 import model.Wallet;
 import service.TransactionService.InputParser;
 
-/** Savings goals. Saved money is reserved out of the total balance. */
+/** Target tabungan. Uang yang ditabung disisihkan dari total saldo. */
 public class SavingsService {
     private final SavingsRepository savings;
     private final TransactionRepository transactions;
@@ -33,7 +33,7 @@ public class SavingsService {
         return savings.totalSaved();
     }
 
-    /** Balance not yet reserved for any goal. */
+    /** Saldo yang belum disisihkan untuk target mana pun. */
     public BigDecimal availableBalance() {
         return new Wallet(transactions.find(TransactionFilter.all())).calculateBalance()
                 .subtract(totalSaved());
@@ -68,7 +68,7 @@ public class SavingsService {
 
     public void contribute(SavingsGoal goal, String amountText) {
         BigDecimal amount = users.load().getCurrency().parse(amountText, "Contribution");
-        // Reload so a stale screen cannot over-fill the goal.
+        // Data dimuat ulang agar layar yang belum diperbarui tidak membuat target terisi berlebih.
         SavingsGoal current = findAll().stream().filter(g -> g.getId() == goal.getId()).findFirst()
                 .orElseThrow(() -> new ValidationException("This goal no longer exists."));
         if (current.isCompleted()) {
@@ -79,7 +79,7 @@ public class SavingsService {
         savings.addContribution(goal.getId(), amount, LocalDate.now());
     }
 
-    /** Deleting a goal releases its reserved money back to the available balance. */
+    /** Menghapus target mengembalikan uang yang disisihkan ke saldo tersedia. */
     public void delete(SavingsGoal goal) {
         savings.delete(goal.getId());
     }

@@ -2,7 +2,7 @@ package model;
 
 import java.math.BigDecimal;
 
-/** Money coming in: raises the balance. */
+/** Uang masuk: menambah saldo. */
 public class Income extends Transaction {
     public static final String TYPE = "INCOME";
 

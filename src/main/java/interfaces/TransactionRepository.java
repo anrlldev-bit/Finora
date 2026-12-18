@@ -14,6 +14,6 @@ public interface TransactionRepository {
 
     Optional<Transaction> findById(int id);
 
-    /** Newest first. */
+    /** Urutan dari yang terbaru. */
     List<Transaction> find(TransactionFilter filter);
 }

@@ -8,7 +8,7 @@ public interface UserRepository {
 
     void update(User user);
 
-    /** Password hash and salt, when a password has been set. */
+    /** Hash dan salt kata sandi, jika kata sandi sudah dibuat. */
     Optional<String[]> credentials();
 
     void saveCredentials(String hash, String salt);

@@ -12,7 +12,8 @@ public final class Main {
     }
 
     public static void main(String[] args) {
-        // -Dfinora.db=<file> points the app at another database (used for demos and tests).
+        // -Dfinora.db=<file> mengarahkan aplikasi ke database lain (dipakai untuk demo dan
+        // pengujian).
         Path file = Path.of(System.getProperty("finora.db",
                 Path.of(System.getProperty("user.home"), ".finora", "finora.db").toString()));
         Thread.setDefaultUncaughtExceptionHandler((thread, error) -> {

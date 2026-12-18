@@ -9,8 +9,8 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Balance calculations over a set of transactions. Every method works through
- * Transaction.calculateBalanceImpact(), so it never checks the concrete class.
+ * Perhitungan saldo atas sekumpulan transaksi. Semua method memakai
+ * Transaction.calculateBalanceImpact(), sehingga tidak pernah memeriksa jenis class konkretnya.
  */
 public class Wallet implements FinancialCalculation {
     private final List<Transaction> transactions;
@@ -46,7 +46,7 @@ public class Wallet implements FinancialCalculation {
         return total;
     }
 
-    /** Money spent per category (only transactions that lower the balance). */
+    /** Uang yang dibelanjakan per kategori (hanya transaksi yang mengurangi saldo). */
     public Map<Category, BigDecimal> expensesByCategory() {
         Map<Category, BigDecimal> totals = new HashMap<>();
         for (Transaction transaction : transactions) {

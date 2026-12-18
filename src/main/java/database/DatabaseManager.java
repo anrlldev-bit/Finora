@@ -15,7 +15,7 @@ import java.sql.Statement;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Owns the SQLite connection, the schema and the small JDBC helpers used by repositories. */
+/** Mengelola koneksi SQLite, struktur tabel, dan fungsi bantu JDBC yang dipakai oleh repository. */
 public class DatabaseManager implements AutoCloseable {
 
     @FunctionalInterface
@@ -63,7 +63,7 @@ public class DatabaseManager implements AutoCloseable {
             month TEXT NOT NULL,
             category_id INTEGER REFERENCES categories(id) ON DELETE CASCADE,
             limit_cents INTEGER NOT NULL CHECK (limit_cents > 0))""",
-        // NULL category means "overall"; IFNULL makes that unique per month too.
+        // Kategori NULL berarti "keseluruhan"; IFNULL membuatnya tetap unik untuk setiap bulan.
         "CREATE UNIQUE INDEX IF NOT EXISTS idx_budget_unique ON budgets(month, IFNULL(category_id, 0))",
         """
         CREATE TABLE IF NOT EXISTS savings_goals (
@@ -101,7 +101,7 @@ public class DatabaseManager implements AutoCloseable {
         }
     }
 
-    /** Releases the file lock when opening fails part way. */
+    /** Melepaskan kunci file jika proses membuka database gagal di tengah jalan. */
     private void closeAfterFailure(Exception cause) {
         if (connection != null) {
             try {
@@ -124,7 +124,9 @@ public class DatabaseManager implements AutoCloseable {
         });
     }
 
-    /** Default categories: name, type, icon key, colour, and the symbol older versions stored. */
+    /**
+     * Kategori bawaan: nama, jenis, kunci ikon, warna, dan simbol yang disimpan oleh versi lama.
+     */
     private static final String[][] CATEGORIES = {
         {"Salary", "INCOME", "salary", "#10B981", "$"},
         {"Freelance", "INCOME", "freelance", "#14B8A6", "✎"},
@@ -142,7 +144,7 @@ public class DatabaseManager implements AutoCloseable {
         {"Subscription", "EXPENSE", "subscription", "#6366F1", "★"},
         {"Other Expenses", "EXPENSE", "other", "#64748B", "●"}};
 
-    /** Brings a database made by an earlier version up to date. Only adds or relabels. */
+    /** Memperbarui database buatan versi lama. Hanya menambah kolom atau mengganti label. */
     private void migrate() {
         List<String> columns = query("PRAGMA table_info(users)", row -> row.getString("name"));
         for (String column : new String[]{"password_hash", "password_salt"}) {
@@ -156,7 +158,7 @@ public class DatabaseManager implements AutoCloseable {
         }
     }
 
-    /** Defaults for a new installation. No sample financial records are created. */
+    /** Data awal untuk instalasi baru. Tidak ada contoh catatan keuangan yang dibuat. */
     private void seed() {
         insert("INSERT INTO users(name, currency) VALUES (?, ?)", "My Account", "IDR");
         for (String[] c : CATEGORIES) {
@@ -168,7 +170,9 @@ public class DatabaseManager implements AutoCloseable {
         }
     }
 
-    /** Runs the work atomically; nested calls join the outer transaction. */
+    /**
+     * Menjalankan pekerjaan secara atomik; pemanggilan bersarang bergabung dengan transaksi luar.
+     */
     public void inTransaction(Runnable work) {
         try {
             if (!connection.getAutoCommit()) {
@@ -198,7 +202,7 @@ public class DatabaseManager implements AutoCloseable {
         }
     }
 
-    /** Executes an INSERT and returns the generated id. */
+    /** Menjalankan INSERT dan mengembalikan id yang dihasilkan. */
     public int insert(String sql, Object... params) {
         update(sql, params);
         return (int) count("SELECT last_insert_rowid()");

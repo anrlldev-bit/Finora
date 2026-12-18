@@ -4,7 +4,7 @@ import exception.ValidationException;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 
-/** A savings target. The current amount is the sum of its contributions. */
+/** Target tabungan. Jumlah saat ini adalah total dari seluruh setorannya. */
 public class SavingsGoal {
     private int id;
     private String name;
@@ -22,7 +22,7 @@ public class SavingsGoal {
         setDescription(description);
     }
 
-    /** Adds money to the goal; it can never pass the target. */
+    /** Menambahkan uang ke target; jumlahnya tidak boleh melewati target. */
     public void contribute(BigDecimal amount) {
         BigDecimal value = Money.requirePositive(amount, "Contribution");
         if (value.compareTo(getRemainingAmount()) > 0) {
@@ -31,7 +31,7 @@ public class SavingsGoal {
         currentAmount = currentAmount.add(value);
     }
 
-    /** Restores the stored total when the goal is loaded. */
+    /** Memulihkan total yang tersimpan saat target dimuat. */
     public void restoreCurrentAmount(BigDecimal total) {
         if (total == null || total.signum() < 0) {
             throw new ValidationException("Saved amount cannot be negative.");

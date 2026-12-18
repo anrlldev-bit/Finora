@@ -4,7 +4,9 @@ import exception.ValidationException;
 import java.math.BigDecimal;
 import java.time.YearMonth;
 
-/** A spending limit for one month, either overall (no category) or for one category. */
+/**
+ * Batas pengeluaran untuk satu bulan, baik keseluruhan (tanpa kategori) maupun untuk satu kategori.
+ */
 public class Budget {
     private int id;
     private YearMonth month;
@@ -44,7 +46,10 @@ public class Budget {
         return Money.percent(spent, limit);
     }
 
-    /** Spending exactly the limit is a warning; only more than the limit exceeds it. */
+    /**
+     * Pengeluaran yang tepat sama dengan batas berstatus peringatan; status terlampaui hanya jika
+     * melebihi batas.
+     */
     public BudgetStatus status(BigDecimal spent, int warningThreshold) {
         if (spent.compareTo(limit) > 0) {
             return BudgetStatus.EXCEEDED;

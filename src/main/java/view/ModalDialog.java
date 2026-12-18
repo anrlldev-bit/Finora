@@ -48,8 +48,9 @@ import view.Ui.FilterDropdown;
 import view.Ui.PrimaryButton;
 
 /**
- * Rounded modal that fades in over a dimmed window. For forms, the save callback
- * returns true to close; a FinoraException is shown inline so input is not lost.
+ * Modal bersudut membulat yang muncul perlahan di atas jendela yang digelapkan. Pada form, callback
+ * simpan mengembalikan true untuk menutup; FinoraException ditampilkan di dalam dialog agar input
+ * tidak hilang.
  */
 class ModalDialog extends JDialog {
     private static final int WIDTH = 440;
@@ -128,7 +129,7 @@ class ModalDialog extends JDialog {
 
     void note(String text) {
         JLabel note = Ui.body(text);
-        // HTML wraps long messages; the text is escaped first.
+        // HTML membungkus pesan panjang ke baris baru; teksnya di-escape terlebih dahulu.
         note.putClientProperty("html.disable", null);
         note.setText("<html><body style='width:280px'>" + escape(text) + "</body></html>");
         Ui.add(fields, note, fields.getComponentCount() == 0 ? 0 : Theme.MD);
@@ -138,7 +139,7 @@ class ModalDialog extends JDialog {
         return text.replace("&", "&amp;").replace("<", "&lt;").replace("\n", "<br>");
     }
 
-    /** Shows a form with Cancel and a primary save button. */
+    /** Menampilkan form dengan tombol Cancel dan tombol simpan utama. */
     void open(String saveText, BooleanSupplier onSave) {
         JButton save = new PrimaryButton(saveText, () -> {
         });
@@ -189,7 +190,7 @@ class ModalDialog extends JDialog {
             fade.start();
         }
         setVisible(true);
-        // setVisible blocks until the dialog closes; then the dimming is removed.
+        // setVisible menahan eksekusi sampai dialog ditutup; setelah itu efek gelap dihilangkan.
         if (previousGlass != null) {
             RootPaneContainer owner = (RootPaneContainer) getOwner();
             owner.getGlassPane().setVisible(false);
@@ -197,7 +198,7 @@ class ModalDialog extends JDialog {
         }
     }
 
-    /** Darkens the owner window and returns its previous glass pane. */
+    /** Menggelapkan jendela induk dan mengembalikan glass pane sebelumnya. */
     private Component dim() {
         if (!(getOwner() instanceof RootPaneContainer owner) || getOwner() instanceof ModalDialog) {
             return null;
@@ -248,7 +249,7 @@ class ModalDialog extends JDialog {
         return answer[0];
     }
 
-    /** Short slide-in message at the bottom right of the window. */
+    /** Pesan singkat yang meluncur masuk di kanan bawah jendela. */
     static class ToastNotification extends JLabel {
 
         private ToastNotification(String message, Color dot) {
@@ -319,7 +320,7 @@ class ModalDialog extends JDialog {
         }
     }
 
-    /** Add and edit dialog; all rules live in TransactionService. */
+    /** Dialog tambah dan edit; semua aturan berada di TransactionService. */
     final static class TransactionDialog {
 
         private TransactionDialog() {
@@ -330,7 +331,9 @@ class ModalDialog extends JDialog {
                     : code.charAt(0) + code.substring(1).toLowerCase(java.util.Locale.ROOT);
         }
 
-        /** existing is null when adding; startType preselects a type for new records. */
+        /**
+         * existing bernilai null saat menambah; startType memilih jenis awal untuk catatan baru.
+         */
         static void open(Component parent, AppContext app, Transaction existing, String startType,
                          Runnable onSaved) {
             ModalDialog dialog = new ModalDialog(parent,
@@ -397,7 +400,9 @@ class ModalDialog extends JDialog {
             });
         }
 
-        /** Success message, replaced by a budget warning when the month is close to a limit. */
+        /**
+         * Pesan berhasil, diganti dengan peringatan anggaran jika bulan tersebut mendekati batas.
+         */
         private static void notifyResult(Component parent, AppContext app, Transaction t) {
             if (t.calculateBalanceImpact().signum() < 0) {
                 for (BudgetProgress p : app.budgets().alerts(YearMonth.from(t.getDate()))) {

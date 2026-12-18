@@ -157,7 +157,7 @@ class TransactionPanel extends BasePanel {
         reload();
     }
 
-    /** Shows the results of a search started elsewhere. */
+    /** Menampilkan hasil pencarian yang dimulai dari tempat lain. */
     void search(String keyword) {
         clear();
         search.setText(keyword);
@@ -227,7 +227,9 @@ class TransactionPanel extends BasePanel {
         }
     }
 
-    /** Sortable history with row hover and per-row edit and delete actions. */
+    /**
+     * Riwayat yang dapat diurutkan, dengan sorotan baris serta aksi edit dan hapus pada tiap baris.
+     */
     static class TransactionTable extends JTable {
         static final int TITLE = 0;
         static final int DATE = 2;
@@ -262,7 +264,7 @@ class TransactionPanel extends BasePanel {
             ((javax.swing.table.TableRowSorter<?>) getRowSorter()).setSortable(ACTIONS, false);
 
             TableCellRenderer header = getTableHeader().getDefaultRenderer();
-            // Headers follow their column: money to the right, the rest to the left.
+            // Judul kolom mengikuti isinya: uang rata kanan, sisanya rata kiri.
             getTableHeader().setDefaultRenderer((table, value, selected, focus, row, column) -> {
                 Component cell = header.getTableCellRendererComponent(table, value, selected, focus, row, column);
                 if (cell instanceof JLabel label) {

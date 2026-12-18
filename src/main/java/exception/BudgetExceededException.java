@@ -1,6 +1,9 @@
 package exception;
 
-/** Saving an expense would push a budget over its limit; the user may confirm and retry. */
+/**
+ * Menyimpan pengeluaran ini akan melewati batas anggaran; pengguna boleh mengonfirmasi lalu mencoba
+ * lagi.
+ */
 public class BudgetExceededException extends FinoraException {
     public BudgetExceededException(String message) {
         super(message);

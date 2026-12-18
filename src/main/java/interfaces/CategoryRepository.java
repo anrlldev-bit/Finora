@@ -12,6 +12,9 @@ public interface CategoryRepository {
 
     int countTransactions(int categoryId);
 
-    /** Deletes the category, first moving its transactions to replacementId when given. Atomic. */
+    /**
+     * Menghapus kategori. Jika replacementId diberikan, transaksinya dipindahkan lebih dahulu.
+     * Bersifat atomik.
+     */
     void delete(int categoryId, Integer replacementId);
 }

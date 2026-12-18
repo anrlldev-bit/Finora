@@ -20,7 +20,7 @@ import service.SavingsService;
 import service.SettingsService;
 import service.TransactionService;
 
-/** Composition root: the only place that chooses concrete repository classes. */
+/** Composition root: satu-satunya tempat yang memilih class repository konkret. */
 public class AppContext implements AutoCloseable {
     private final DatabaseManager database;
     private final TransactionService transactions;

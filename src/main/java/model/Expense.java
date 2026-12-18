@@ -2,7 +2,7 @@ package model;
 
 import java.math.BigDecimal;
 
-/** Money going out: lowers the balance. */
+/** Uang keluar: mengurangi saldo. */
 public class Expense extends Transaction {
     public static final String TYPE = "EXPENSE";
 

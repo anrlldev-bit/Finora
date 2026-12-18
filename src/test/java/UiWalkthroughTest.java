@@ -43,9 +43,8 @@ import view.MainFrame;
 import view.Theme;
 
 /**
- * Clicks through the real Swing GUI against a temporary database.
- * Run with: mvn test -Dfinora.uitest=true
- * Windows are kept off-screen and never take focus.
+ * Mengeklik GUI Swing yang sebenarnya dengan database sementara. Jalankan dengan: mvn test
+ * -Dfinora.uitest=true. Jendela diletakkan di luar layar dan tidak pernah mengambil fokus.
  */
 @EnabledIfSystemProperty(named = "finora.uitest", matches = "true")
 class UiWalkthroughTest {
@@ -72,7 +71,7 @@ class UiWalkthroughTest {
         shot("00-landing");
         register();
 
-        // Empty states
+        // Kondisi kosong
         for (String screen : new String[]{"Transactions", "Budgets", "Savings Goals", "Financial Reports",
                 "Categories", "Dashboard"}) {
             nav(screen);
@@ -95,7 +94,7 @@ class UiWalkthroughTest {
         app.close();
     }
 
-    /** Test-only password for the temporary database. */
+    /** Kata sandi khusus pengujian untuk database sementara. */
     private static final String TEST_PASSWORD = "walkthrough-1";
 
     private void register() throws Exception {
@@ -107,12 +106,12 @@ class UiWalkthroughTest {
         type("authName", "Nobody");
         type("authPassword", "whatever-1");
         click("submit");
-        assertTrue(find("authName").isShowing()); // no such account
+        assertTrue(find("authName").isShowing()); // akun tidak ada
         click("tab:login");
         click("tab:register");
         type("authName", "");
         click("submit");
-        assertTrue(find("authName").isShowing()); // empty name is refused
+        assertTrue(find("authName").isShowing()); // nama kosong ditolak
         type("authName", "Demo Student");
         type("authPassword", TEST_PASSWORD);
         type("authConfirm", "something else");
@@ -176,7 +175,7 @@ class UiWalkthroughTest {
         type("Title", "Mistake");
         type("Amount", "1.000");
         press("save");
-        clickTrash("Mistake"); // the icon in the Actions column
+        clickTrash("Mistake"); // ikon pada kolom Actions
         answer("Cancel");
         assertEquals(3, app.transactions().findAll().size());
         rowAction("Mistake", "delete");
@@ -206,14 +205,14 @@ class UiWalkthroughTest {
         type("Amount", "200.000");
         selectByText("Category", "Food");
         press("save");
-        answer("Cancel"); // budget warning declined, form stays open
+        answer("Cancel"); // peringatan anggaran ditolak, form tetap terbuka
         assertEquals(2, app.transactions().findAll().size());
         press("save");
         answer("confirm");
         assertEquals(3, app.transactions().findAll().size());
 
         nav("Budgets");
-        click("Edit"); // the first card is the monthly budget
+        click("Edit"); // kartu pertama adalah anggaran bulanan
         type("Limit", "6.000.000");
         press("save");
         assertEquals("6000000.00", app.budgets().progress(YearMonth.now()).get(0).budget().getLimit()
@@ -224,7 +223,7 @@ class UiWalkthroughTest {
         selectByText("Applies to", "Shopping");
         type("Limit", "100.000");
         press("save");
-        clickNth("Delete", 2); // overall, Food, Shopping
+        clickNth("Delete", 2); // keseluruhan, Food, Shopping
         answer("confirm");
         assertEquals(2, app.budgets().progress(YearMonth.now()).size());
     }
@@ -252,7 +251,7 @@ class UiWalkthroughTest {
         type("Target amount", "10.000");
         press("save");
         assertEquals(2, app.savings().findAll().size());
-        // Same deadline and a later id, so the temporary goal is the second card.
+        // Tenggat sama dan id lebih besar, sehingga target sementara menjadi kartu kedua.
         clickNth("Delete", 1);
         answer("confirm");
         assertEquals(1, app.savings().findAll().size());
@@ -272,7 +271,7 @@ class UiWalkthroughTest {
         click("delete:Animals");
         answer("confirm");
         assertEquals(15, app.categories().findAll().size());
-        click("delete:Food"); // in use: must be reassigned
+        click("delete:Food"); // masih dipakai: harus dipindahkan
         click("Cancel");
         assertEquals(15, app.categories().findAll().size());
     }
@@ -303,7 +302,7 @@ class UiWalkthroughTest {
         answer("confirm");
         click("delete:Cash");
         answer("confirm");
-        answer("OK"); // in use
+        answer("OK"); // masih dipakai
         assertEquals(5, app.settings().paymentMethods().size());
 
         click("Change password");
@@ -327,7 +326,7 @@ class UiWalkthroughTest {
         click("avatar");
     }
 
-    /** Sample records for the screenshots only; they live in the temporary database. */
+    /** Contoh data khusus untuk tangkapan layar; disimpan di database sementara. */
     private void seedHistory() {
         for (int back = 5; back >= 0; back--) {
             LocalDate day = YearMonth.now().minusMonths(back).atDay(3);
@@ -386,7 +385,7 @@ class UiWalkthroughTest {
         }
     }
 
-    /** Header and sidebar controls. */
+    /** Kontrol di header dan sidebar. */
     private void chrome() throws Exception {
         nav("Dashboard");
         click("Notifications");
@@ -397,7 +396,7 @@ class UiWalkthroughTest {
         click("logout");
         answer("confirm");
         shot("00-landing-returning");
-        // A second account starts empty and does not see the first one's records.
+        // Akun kedua mulai dalam keadaan kosong dan tidak melihat catatan akun pertama.
         click("landingSignUp");
         type("authName", "Second Person");
         type("authPassword", TEST_PASSWORD);
@@ -460,7 +459,7 @@ class UiWalkthroughTest {
         shot("12-minimum-size");
     }
 
-    // ---- driver ----
+    // ---- pengendali ----
 
     private static void keepWindowsOutOfTheWay() {
         Toolkit.getDefaultToolkit().addAWTEventListener(event -> {
@@ -491,7 +490,7 @@ class UiWalkthroughTest {
         List<JDialog> open = new ArrayList<>();
         for (Window w : Window.getWindows()) {
             if (w instanceof JDialog d && d.isShowing()) {
-                open.add(0, d); // newest first
+                open.add(0, d); // terbaru lebih dahulu
             }
         }
         return open;
@@ -537,7 +536,7 @@ class UiWalkthroughTest {
         click(name, name);
     }
 
-    /** Clicks without blocking, so modal dialogs can be driven afterwards. */
+    /** Mengeklik tanpa memblokir, agar dialog modal dapat dikendalikan setelahnya. */
     private void click(String label, String name) throws Exception {
         AbstractButton button = (AbstractButton) find(name);
         assertTrue(button.isEnabled(), label + " is disabled");
@@ -620,7 +619,7 @@ class UiWalkthroughTest {
         throw new AssertionError("No row " + title);
     }
 
-    /** Selects a row and runs its keyboard action (Enter or Delete). */
+    /** Memilih satu baris lalu menjalankan aksi keyboardnya (Enter atau Delete). */
     private void rowAction(String title, String action) throws Exception {
         JTable table = table();
         edt(() -> table.setRowSelectionInterval(rowOf(table, title), rowOf(table, title)));
@@ -638,7 +637,7 @@ class UiWalkthroughTest {
         settle();
     }
 
-    /** Opens a date field's calendar and clicks a day in it. */
+    /** Membuka kalender pada kolom tanggal lalu mengeklik satu hari. */
     private void pickDay(String name, LocalDate day) throws Exception {
         JTextField field = (JTextField) find(name);
         edt(() -> ((AbstractButton) field.getClientProperty("JTextField.trailingComponent")).doClick());
@@ -690,14 +689,14 @@ class UiWalkthroughTest {
         Thread.sleep(400);
         edt(() -> {
             frame.validate();
-            // Toasts are transient; leave them out of documentation images.
+            // Toast hanya sementara; tidak dimasukkan ke gambar dokumentasi.
             for (Component c : frame.getLayeredPane().getComponentsInLayer(javax.swing.JLayeredPane.POPUP_LAYER)) {
                 frame.getLayeredPane().remove(c);
             }
         });
         edt(() -> {
             JComponent root = frame.getRootPane();
-            // Render at the display scale so text is measured and drawn the same way.
+            // Merender pada skala layar agar teks diukur dan digambar dengan cara yang sama.
             double scale = frame.getGraphicsConfiguration().getDefaultTransform().getScaleX();
             System.out.println("display scale " + scale);
             BufferedImage image = new BufferedImage((int) (root.getWidth() * scale),

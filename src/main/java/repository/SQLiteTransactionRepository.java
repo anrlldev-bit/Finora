@@ -66,7 +66,7 @@ public class SQLiteTransactionRepository implements TransactionRepository {
         StringBuilder sql = new StringBuilder(SELECT).append(" WHERE 1 = 1");
         List<Object> params = new ArrayList<>();
         if (filter.keyword() != null && !filter.keyword().isBlank()) {
-            // instr() treats % and _ literally, unlike LIKE.
+            // instr() memperlakukan % dan _ sebagai karakter biasa, berbeda dengan LIKE.
             sql.append(" AND (instr(lower(t.title), lower(?)) > 0"
                     + " OR instr(lower(t.description), lower(?)) > 0)");
             params.add(filter.keyword().trim());
@@ -92,7 +92,7 @@ public class SQLiteTransactionRepository implements TransactionRepository {
         return db.query(sql.toString(), this::map, params.toArray());
     }
 
-    /** The factory returns the right subclass for the stored type code. */
+    /** Factory mengembalikan subclass yang sesuai dengan kode jenis yang tersimpan. */
     private Transaction map(ResultSet row) throws SQLException {
         Transaction t = TransactionFactory.create(row.getString("type"));
         t.setId(row.getInt("id"));

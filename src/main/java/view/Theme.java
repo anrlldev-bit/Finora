@@ -22,20 +22,20 @@ import javax.swing.UIManager;
 import model.Category;
 import view.Theme.Icons;
 
-/** Design tokens: colours, type, spacing, radius and component sizes. */
+/** Token desain: warna, huruf, jarak, radius sudut, dan ukuran komponen. */
 public final class Theme {
-    // brand
+    // warna merek
     public static final Color LIME = new Color(0xC6FF00);
     public static final Color LIME_HOVER = new Color(0xB4EB00);
     public static final Color INK = new Color(0x111111);
     public static final Color INK_SOFT = new Color(0x242424);
-    // semantic fills (text uses income() / expense(), which stay readable)
+    // warna isi sesuai makna (teks memakai income() / expense() agar tetap terbaca)
     public static final Color EXPENSE_FILL = new Color(0xFF6868);
     public static final Color SAVINGS_FILL = new Color(0xA5D96A);
     public static final Color NEUTRAL = new Color(0x999999);
     public static final Color WARNING_FILL = new Color(0xFF9F1C);
 
-    // spacing, radius, sizes
+    // jarak, radius, dan ukuran
     static final int XS = 4;
     static final int SM = 8;
     static final int MD = 12;
@@ -47,7 +47,7 @@ public final class Theme {
     static final int CONTROL_HEIGHT = 40;
     static final int SIDEBAR_WIDTH = 224;
 
-    // type scale
+    // skala ukuran huruf
     static final float DISPLAY = 28f;
     static final float VALUE = 22f;
     static final float HEADING = 15f;
@@ -105,7 +105,7 @@ public final class Theme {
         FlatLaf.updateUI();
     }
 
-    /** Inter, bundled with the application; bold means the real semibold cut. */
+    /** Font Inter disertakan dalam aplikasi; bold berarti varian semibold yang asli. */
     static Font font(int style, float size) {
         String family = style == Font.BOLD ? FlatInterFont.FAMILY_SEMIBOLD : FlatInterFont.FAMILY;
         return new Font(family, Font.PLAIN, 1).deriveFont(size);
@@ -127,7 +127,7 @@ public final class Theme {
         return dark ? new Color(0x191919) : Color.WHITE;
     }
 
-    /** Secondary surface: tiles, tracks, idle chips. */
+    /** Permukaan sekunder: kotak, jalur progres, dan chip yang tidak aktif. */
     public static Color soft() {
         return dark ? new Color(0x242424) : new Color(0xF4F4F6);
     }
@@ -140,7 +140,7 @@ public final class Theme {
         return dark ? new Color(0xF5F5F5) : new Color(0x171717);
     }
 
-    /** Slightly darker than #858585 in light mode so small text stays legible. */
+    /** Sedikit lebih gelap daripada #858585 pada mode terang agar teks kecil tetap terbaca. */
     public static Color muted() {
         return dark ? new Color(0x999999) : new Color(0x717171);
     }
@@ -157,12 +157,14 @@ public final class Theme {
         return dark ? WARNING_FILL : new Color(0x9A5B00);
     }
 
-    /** Lime strong enough for chart lines on white. */
+    /** Warna lime yang cukup kuat untuk garis grafik di latar putih. */
     static Color incomeLine() {
         return dark ? LIME : new Color(0x86B300);
     }
 
-    /** Line icons and category badges drawn in code: no image files or icon fonts. */
+    /**
+     * Ikon garis dan lencana kategori yang digambar lewat kode: tanpa file gambar atau font ikon.
+     */
     final static class Icons {
 
         private Icons() {
@@ -303,7 +305,7 @@ public final class Theme {
             }
         }
 
-        /** A line icon centred on a filled circle. */
+        /** Ikon garis di tengah lingkaran berwarna. */
         static Icon disc(String kind, Color fill, Color ink, int size) {
             return new Icon() {
                 @Override
@@ -336,7 +338,8 @@ public final class Theme {
                     g.setColor(fill);
                     g.fillOval(x, y, size, size);
                     g.setColor(ink);
-                    // Initials use the app font; symbols such as ! and the check mark need a symbol font.
+                    // Inisial memakai font aplikasi; simbol seperti ! dan tanda centang memerlukan
+                    // font simbol.
                     g.setFont(!symbol.isEmpty() && Character.isLetter(symbol.charAt(0))
                             ? Theme.font(Font.BOLD, size * 2f / 5 + 1)
                             : new Font("Segoe UI Symbol", Font.PLAIN, size * 2 / 5 + 1));
@@ -367,7 +370,7 @@ public final class Theme {
         }
     }
 
-    /** Line drawings for categories, chosen by the key stored with the category. */
+    /** Gambar garis untuk kategori, dipilih berdasarkan kunci yang disimpan bersama kategori. */
     final static class CategoryIcons {
         static final List<String> KEYS = List.of("salary", "freelance", "business", "investment", "gift", "coins",
                 "food", "car", "education", "shopping", "music", "health", "bills", "subscription",
@@ -376,7 +379,7 @@ public final class Theme {
         private CategoryIcons() {
         }
 
-        /** Icon on a rounded tile tinted with the category colour. */
+        /** Ikon di atas kotak bersudut membulat yang diberi warna kategori. */
         static Icon tile(Category category, int size) {
             return tile(category.getIcon(), Color.decode(category.getColor()), size);
         }
@@ -411,7 +414,7 @@ public final class Theme {
             };
         }
 
-        /** Open polyline from x,y pairs on a 24 unit grid. */
+        /** Garis terbuka dari pasangan x,y pada grid berukuran 24 satuan. */
         private static void line(Graphics2D g, double... points) {
             Path2D path = new Path2D.Double();
             path.moveTo(points[0], points[1]);
@@ -423,7 +426,7 @@ public final class Theme {
 
         private static void draw(Graphics2D g, String key) {
             switch (key) {
-                case "salary" -> { // briefcase
+                case "salary" -> { // tas kerja
                     g.drawRoundRect(3, 8, 18, 12, 4, 4);
                     line(g, 9, 8, 9, 5, 15, 5, 15, 8);
                     line(g, 3, 13, 21, 13);
@@ -432,12 +435,12 @@ public final class Theme {
                     g.drawRoundRect(5, 5, 14, 10, 3, 3);
                     line(g, 2, 19, 22, 19);
                 }
-                case "business" -> { // shop front
+                case "business" -> { // tampak depan toko
                     line(g, 4, 10, 4, 20, 20, 20, 20, 10);
                     line(g, 3, 9, 5, 4, 19, 4, 21, 9, 3, 9);
                     line(g, 10, 20, 10, 14, 14, 14, 14, 20);
                 }
-                case "investment" -> { // rising line
+                case "investment" -> { // garis naik
                     line(g, 3, 17, 9, 11, 13, 15, 21, 7);
                     line(g, 15, 7, 21, 7, 21, 13);
                 }
@@ -452,7 +455,7 @@ public final class Theme {
                     g.drawOval(3, 9, 11, 11);
                     g.drawArc(9, 4, 12, 12, -60, 200);
                 }
-                case "food" -> { // fork and knife
+                case "food" -> { // garpu dan pisau
                     line(g, 7, 3, 7, 21);
                     line(g, 4, 3, 4, 8, 7, 11, 10, 8, 10, 3);
                     line(g, 17, 21, 17, 3, 20, 6, 20, 13, 17, 13);
@@ -463,11 +466,11 @@ public final class Theme {
                     line(g, 7, 17, 7, 20);
                     line(g, 17, 17, 17, 20);
                 }
-                case "education" -> { // mortar board
+                case "education" -> { // topi wisuda
                     line(g, 2, 9, 12, 4, 22, 9, 12, 14, 2, 9);
                     line(g, 6, 11, 6, 17, 12, 20, 18, 17, 18, 11);
                 }
-                case "shopping" -> { // bag
+                case "shopping" -> { // tas belanja
                     line(g, 5, 8, 19, 8, 20, 21, 4, 21, 5, 8);
                     g.drawArc(8, 3, 8, 10, 0, 180);
                 }
@@ -476,7 +479,7 @@ public final class Theme {
                     g.drawOval(4, 15, 5, 5);
                     g.drawOval(15, 13, 5, 5);
                 }
-                case "health" -> { // heart
+                case "health" -> { // hati
                     Path2D heart = new Path2D.Double();
                     heart.moveTo(12, 20);
                     heart.curveTo(2, 13, 2, 5, 8, 4);
@@ -485,12 +488,12 @@ public final class Theme {
                     heart.curveTo(22, 5, 22, 13, 12, 20);
                     g.draw(heart);
                 }
-                case "bills" -> { // receipt
+                case "bills" -> { // struk
                     line(g, 5, 21, 5, 3, 19, 3, 19, 21, 16, 19, 12, 21, 8, 19, 5, 21);
                     line(g, 9, 8, 15, 8);
                     line(g, 9, 12, 15, 12);
                 }
-                case "subscription" -> { // repeat
+                case "subscription" -> { // tanda ulang
                     line(g, 4, 11, 4, 7, 19, 7);
                     line(g, 16, 4, 19, 7, 16, 10);
                     line(g, 20, 13, 20, 17, 5, 17);
@@ -500,7 +503,7 @@ public final class Theme {
                     line(g, 3, 11, 12, 3, 21, 11);
                     line(g, 5, 10, 5, 20, 19, 20, 19, 10);
                 }
-                case "travel" -> { // paper plane
+                case "travel" -> { // pesawat kertas
                     line(g, 21, 3, 3, 10, 10, 14, 14, 21, 21, 3);
                     line(g, 10, 14, 21, 3);
                 }
@@ -508,7 +511,7 @@ public final class Theme {
                     g.drawRoundRect(7, 2, 10, 20, 4, 4);
                     line(g, 11, 18, 13, 18);
                 }
-                case "pet" -> { // paw
+                case "pet" -> { // jejak kaki hewan
                     g.drawOval(8, 12, 8, 8);
                     g.drawOval(3, 8, 4, 4);
                     g.drawOval(7, 3, 4, 4);

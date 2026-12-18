@@ -71,7 +71,7 @@
                     <mainClass>app.Main</mainClass>
                 </configuration>
             </plugin>
-            <!-- Builds a single runnable jar: target/finora-1.0.0.jar -->
+            <!-- Menghasilkan satu file jar siap jalan: target/finora-1.0.0.jar -->
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-shade-plugin</artifactId>

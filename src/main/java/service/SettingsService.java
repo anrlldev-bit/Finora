@@ -8,7 +8,7 @@ import model.Money.Currency;
 import model.PaymentMethod;
 import model.User;
 
-/** User preferences and payment methods. */
+/** Preferensi pengguna dan metode pembayaran. */
 public class SettingsService {
     private final UserRepository users;
     private final PaymentMethodRepository methods;

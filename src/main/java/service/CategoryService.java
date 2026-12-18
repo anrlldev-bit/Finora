@@ -20,7 +20,7 @@ public class CategoryService {
         return findAll().stream().filter(c -> c.getType().equals(type)).toList();
     }
 
-    /** Creates (id 0) or edits a category. */
+    /** Membuat (id 0) atau mengubah kategori. */
     public Category save(int id, String name, String type, String icon, String color) {
         Category category = new Category(id, name, type, icon, color);
         for (Category other : findAll()) {
@@ -44,8 +44,8 @@ public class CategoryService {
     }
 
     /**
-     * Deletes a category. If transactions use it, a replacement of the same type is required.
-     * Budgets of the deleted category are removed with it.
+     * Menghapus kategori. Jika masih dipakai transaksi, diperlukan kategori pengganti dengan jenis
+     * yang sama. Anggaran milik kategori yang dihapus ikut terhapus.
      */
     public void delete(Category category, Category replacement) {
         int used = usage(category);

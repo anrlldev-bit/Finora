@@ -60,7 +60,10 @@ import view.Ui.EmptyState;
 import view.Ui.IconButton;
 import view.Ui.PrimaryButton;
 
-/** The one card surface: rounded, hairline border, optional hover elevation. */
+/**
+ * Satu-satunya bentuk dasar kartu: sudut membulat, garis tepi tipis, dan efek terangkat opsional
+ * saat disorot.
+ */
 class Card extends JPanel {
     enum Tone { LIGHT, DARK }
 
@@ -83,7 +86,7 @@ class Card extends JPanel {
         setBorder(BorderFactory.createEmptyBorder(padding, padding, padding + SHADOW, padding));
     }
 
-    /** Titled card with an optional control in the top right corner. */
+    /** Kartu berjudul dengan kontrol opsional di pojok kanan atas. */
     static Card titled(String title, String caption, JComponent corner, JComponent content) {
         Card card = new Card();
         card.add(Ui.row(caption == null ? Ui.heading(title) : Ui.column(Ui.heading(title), Ui.muted(caption)),
@@ -97,7 +100,7 @@ class Card extends JPanel {
         return card;
     }
 
-    /** Lifts the card while the pointer is anywhere inside it. */
+    /** Mengangkat kartu selama penunjuk berada di dalamnya. */
     void liftOnHover() {
         MouseAdapter hover = new MouseAdapter() {
             @Override
@@ -119,7 +122,7 @@ class Card extends JPanel {
     @Override
     protected void paintComponent(Graphics graphics) {
         Graphics2D g = Icons.smooth(graphics);
-        // One pixel of inset keeps the outline whole at fractional display scales.
+        // Jarak satu piksel ke dalam menjaga garis tepi tetap utuh pada skala layar pecahan.
         g.translate(1, 1);
         int w = getWidth() - 3;
         int h = getHeight() - SHADOW - 2;
@@ -131,7 +134,7 @@ class Card extends JPanel {
         g.setColor(tone == Tone.DARK ? (Theme.isDark() ? Theme.INK_SOFT : Theme.INK) : Theme.surface());
         g.fillRoundRect(0, 0, w, h, arc, arc);
         if (tone == Tone.DARK) {
-            // Soft lime light in one corner, the banking-card signature.
+            // Cahaya lime lembut di salah satu sudut, ciri khas kartu bank.
             g.setClip(new java.awt.geom.RoundRectangle2D.Float(0, 0, w, h, arc, arc));
             g.setPaint(new java.awt.RadialGradientPaint(w, h, Math.max(1, w * 0.75f), new float[]{0f, 1f},
                     new Color[]{new Color(198, 255, 0, 110), new Color(198, 255, 0, 0)}));
@@ -144,7 +147,7 @@ class Card extends JPanel {
         super.paintComponent(graphics);
     }
 
-    /** Label, large value, comparison with an arrow and a small icon. */
+    /** Label, nilai berukuran besar, perbandingan dengan tanda panah, dan ikon kecil. */
     static class SummaryCard extends Card {
 
         SummaryCard(String title, String value, String icon, JLabel note) {
@@ -165,7 +168,7 @@ class Card extends JPanel {
             liftOnHover();
         }
 
-        /** "+12.5% vs last month", coloured by whether the direction is good news. */
+        /** "+12.5% vs last month", diberi warna sesuai baik atau buruknya arah perubahan. */
         static JLabel change(BigDecimal now, BigDecimal before, boolean risingIsGood, boolean onDark) {
             Color quiet = onDark ? new Color(0xBDBDBD) : Theme.muted();
             if (before.signum() == 0) {
@@ -183,7 +186,7 @@ class Card extends JPanel {
         }
     }
 
-    /** Card holding a chart, with controls on the right and an optional footer. */
+    /** Kartu berisi grafik, dengan kontrol di kanan dan footer opsional. */
     static class FinancialChartCard extends Card {
 
         FinancialChartCard(String title, String caption, JComponent controls, JComponent chart) {
@@ -198,10 +201,10 @@ class Card extends JPanel {
         }
     }
 
-    /** One budget: category, allocated, spent, remaining, progress and status. */
+    /** Satu anggaran: kategori, batas, terpakai, sisa, progres, dan status. */
     static class BudgetProgressCard extends Card {
 
-        /** Pass null actions for the read-only version used on the dashboard. */
+        /** Berikan actions null untuk versi hanya-baca yang dipakai di dashboard. */
         BudgetProgressCard(BudgetProgress p, Function<BigDecimal, String> money, Runnable edit, Runnable delete) {
             BudgetStatus status = p.status();
             JLabel name = Ui.heading(p.budget().getName());
@@ -253,7 +256,7 @@ class Card extends JPanel {
         }
     }
 
-    /** One savings goal with progress and its actions. */
+    /** Satu target tabungan beserta progres dan tombol aksinya. */
     static class SavingsGoalCard extends Card {
 
         SavingsGoalCard(SavingsGoal goal, Function<BigDecimal, String> money, Runnable contribute,
@@ -290,7 +293,7 @@ class Card extends JPanel {
         }
     }
 
-    /** Themed JFreeChart panels built from data supplied by the services. */
+    /** Panel JFreeChart bertema yang dibuat dari data dari service. */
     final static class Charts {
 
         private Charts() {
@@ -310,7 +313,7 @@ class Card extends JPanel {
             return data;
         }
 
-        /** Income and expense lines; the last (selected) month carries a large marker. */
+        /** Garis pemasukan dan pengeluaran; bulan terakhir (yang dipilih) diberi penanda besar. */
         static JComponent activity(List<MonthTotal> totals) {
             if (empty(totals)) {
                 return new EmptyState("Financial Reports", "No activity yet", "Add a transaction to see income and expenses.");
@@ -345,7 +348,7 @@ class Card extends JPanel {
             return panel(chart, 250);
         }
 
-        /** Rounded income and expense bars per month. */
+        /** Batang membulat untuk pemasukan dan pengeluaran per bulan. */
         static JComponent comparison(List<MonthTotal> totals) {
             if (empty(totals)) {
                 return new EmptyState("Financial Reports", "Nothing to compare", "Add transactions to compare months.");
@@ -358,7 +361,7 @@ class Card extends JPanel {
             return panel(chart, 250);
         }
 
-        /** Running total of spending through the month. */
+        /** Total pengeluaran berjalan sepanjang bulan. */
         static JComponent trend(List<Map.Entry<LocalDate, BigDecimal>> points) {
             if (points.stream().allMatch(p -> p.getValue().signum() == 0)) {
                 return new EmptyState("Transactions", "No spending this month", "The trend appears after the first expense.");
@@ -369,7 +372,7 @@ class Card extends JPanel {
             }
             JFreeChart chart = ChartFactory.createAreaChart(null, null, null, data);
             CategoryPlot plot = style(chart);
-            // Without this the area slopes down to zero on the last day.
+            // Tanpa ini, area grafik menurun ke nol pada hari terakhir.
             ((org.jfree.chart.renderer.category.AreaRenderer) plot.getRenderer())
                     .setEndType(org.jfree.chart.renderer.AreaRendererEndType.LEVEL);
             plot.getRenderer().setSeriesPaint(0, Theme.isDark() ? new Color(198, 255, 0, 90)
@@ -377,7 +380,7 @@ class Card extends JPanel {
             plot.getDomainAxis().setCategoryMargin(0);
             plot.getDomainAxis().setLowerMargin(0);
             plot.getDomainAxis().setUpperMargin(0);
-            // Label every fifth day so the axis stays readable.
+            // Label setiap lima hari agar sumbu tetap mudah dibaca.
             for (int day = 1; day <= points.size(); day++) {
                 if (day != 1 && day % 5 != 0) {
                     plot.getDomainAxis().setTickLabelPaint(Integer.valueOf(day), new Color(0, 0, 0, 0));
@@ -388,7 +391,7 @@ class Card extends JPanel {
             return panel(chart, 250);
         }
 
-        /** Saved against target for each goal. */
+        /** Jumlah tersimpan dibandingkan dengan target untuk setiap tujuan. */
         static JComponent savings(List<SavingsGoal> goals) {
             if (goals.isEmpty()) {
                 return new EmptyState("Savings Goals", "No savings goals", "Create a goal to analyse your savings.");
@@ -407,7 +410,7 @@ class Card extends JPanel {
             return panel(chart, 250);
         }
 
-        /** Donut without a legend; the caller lists categories next to it. */
+        /** Grafik donat tanpa legenda; pemanggil menampilkan daftar kategori di sebelahnya. */
         static JComponent donut(List<Map.Entry<Category, BigDecimal>> entries, int size) {
             DefaultPieDataset<String> data = new DefaultPieDataset<>();
             entries.forEach(e -> data.setValue(e.getKey().getName(), e.getValue()));

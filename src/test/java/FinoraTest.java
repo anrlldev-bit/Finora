@@ -32,7 +32,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import service.TransactionService;
 
-/** Every test uses its own temporary database; the user's data is never touched. */
+/** Setiap test memakai database sementara sendiri; data pengguna tidak pernah disentuh. */
 class FinoraTest {
     @TempDir
     Path directory;
@@ -98,7 +98,7 @@ class FinoraTest {
         money("749999.50", wallet.calculateBalance());
     }
 
-    /** Open/closed: a new type works with Wallet without changing it. */
+    /** Open/closed: jenis baru dapat dipakai Wallet tanpa mengubah Wallet. */
     @Test
     void newTransactionTypeNeedsNoProcessingChange() {
         class Fee extends Transaction {
@@ -211,7 +211,7 @@ class FinoraTest {
         app.transactions().save(over, true);
         assertEquals(BudgetStatus.EXCEEDED, app.budgets().progress(month).get(1).status());
 
-        // Lowering an existing expense must not be blocked or double counted.
+        // Menurunkan nilai pengeluaran yang sudah ada tidak boleh diblokir atau dihitung dua kali.
         app.transactions().save(app.transactions().build(b.getId(), new TransactionService.Form(
                 Expense.TYPE, "b", "1.000", category("Food"), today.toString(), cash(), "")), false);
 
@@ -302,7 +302,7 @@ class FinoraTest {
         try (Accounts accounts = new Accounts(directory.resolve("test.db"))) {
             assertTrue(!accounts.any());
             assertThrows(ValidationException.class, () -> accounts.login("Sari", one));
-            // The first account takes over the records that already exist.
+            // Akun pertama mengambil alih catatan yang sudah ada.
             assertEquals(1, accounts.register("Sari", one, one).transactions().findAll().size());
             assertThrows(ValidationException.class, () -> accounts.register("sari", two, two));
             assertThrows(ValidationException.class, () -> accounts.register("Budi", two, one));

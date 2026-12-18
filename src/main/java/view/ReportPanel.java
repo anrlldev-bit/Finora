@@ -123,7 +123,7 @@ class ReportPanel extends BasePanel {
                 null, Ui.top(list));
     }
 
-    /** Icon, name and last month on the left; this month and its change on the right. */
+    /** Di kiri ikon, nama, dan bulan lalu; di kanan bulan ini beserta perubahannya. */
     private void compare(JPanel list, String name, String icon, BigDecimal before, BigDecimal now,
                          boolean risingIsGood) {
         javax.swing.JLabel badge = new javax.swing.JLabel(Icons.disc(icon, Theme.soft(), Theme.text(), 38));
@@ -166,7 +166,8 @@ class ReportPanel extends BasePanel {
         }
         boolean typed = chosen.getName().toLowerCase(Locale.ROOT).endsWith(".csv");
         Path file = typed ? chosen.toPath() : Path.of(chosen.getPath() + ".csv");
-        // The system dialog already asked about the name it saw; ask again if .csv was added.
+        // Dialog sistem sudah bertanya untuk nama yang dilihatnya; tanyakan lagi jika .csv
+        // ditambahkan.
         if (!typed && file.toFile().exists() && !ModalDialog.confirm(this, "Replace file",
                 file.getFileName() + " already exists. Replace it?", "Replace")) {
             return;

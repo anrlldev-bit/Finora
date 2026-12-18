@@ -1,6 +1,6 @@
 package exception;
 
-/** Invalid input that is not an amount or a transaction field. */
+/** Input tidak valid, misalnya jumlah, data transaksi, nama, atau kata sandi. */
 public class ValidationException extends FinoraException {
     public ValidationException(String message) {
         super(message);

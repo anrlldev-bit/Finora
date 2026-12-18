@@ -10,10 +10,10 @@ import java.util.List;
 import java.util.stream.Stream;
 
 /**
- * Accounts on this computer. Each account is its own database file, so one
- * person's records are never mixed with another's. The first account uses the
- * main file (keeping any records made before accounts existed); later ones are
- * created in an "accounts" folder next to it.
+ * Akun-akun di komputer ini. Setiap akun memiliki file database sendiri, sehingga catatan seseorang
+ * tidak pernah tercampur dengan milik orang lain. Akun pertama memakai file utama (catatan yang
+ * dibuat sebelum ada fitur akun tetap tersimpan); akun berikutnya dibuat di folder "accounts" di
+ * sebelahnya.
  */
 public class Accounts implements AutoCloseable {
     private final Path primary;
@@ -26,7 +26,7 @@ public class Accounts implements AutoCloseable {
         current = new AppContext(this.primary);
     }
 
-    /** The signed-in account, or the main one before anyone signs in. */
+    /** Akun yang sedang masuk, atau akun utama sebelum ada yang masuk. */
     public AppContext current() {
         return current;
     }
@@ -54,7 +54,7 @@ public class Accounts implements AutoCloseable {
                 context.close();
             }
         }
-        // One message for both cases, so it does not reveal which names exist.
+        // Pesan yang sama untuk kedua kasus, agar tidak diketahui nama mana yang terdaftar.
         throw new ValidationException("Wrong name or password.");
     }
 
@@ -71,14 +71,14 @@ public class Accounts implements AutoCloseable {
         } catch (RuntimeException e) {
             context.close();
             if (!first) {
-                discard(file); // created by this call a moment ago, and still empty
+                discard(file); // baru saja dibuat oleh pemanggilan ini dan masih kosong
             }
             throw e;
         }
         return use(context);
     }
 
-    /** Name of the account stored in the file, or null when it has none. */
+    /** Nama akun yang tersimpan di file, atau null jika file belum memiliki akun. */
     private String nameOf(Path file) {
         try (AppContext context = new AppContext(file)) {
             return context.auth().hasAccount() ? context.settings().user().getName() : null;

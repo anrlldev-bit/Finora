@@ -2,7 +2,7 @@ package model;
 
 import exception.ValidationException;
 
-/** A label for transactions of one type, with its own icon and colour. */
+/** Label untuk transaksi satu jenis, dengan ikon dan warnanya sendiri. */
 public class Category {
     private int id;
     private String name;
@@ -70,7 +70,9 @@ public class Category {
         this.color = color;
     }
 
-    /** Identity is the database id, so categories work as HashMap keys. */
+    /**
+     * Identitas ditentukan oleh id database, sehingga kategori dapat dipakai sebagai kunci HashMap.
+     */
     @Override
     public boolean equals(Object other) {
         return this == other || (other instanceof Category c && id != 0 && id == c.id);

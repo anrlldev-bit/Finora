@@ -6,7 +6,10 @@ import java.util.List;
 import model.SavingsGoal;
 
 public interface SavingsRepository {
-    /** Saves the goal and, when positive, its first contribution in one database transaction. */
+    /**
+     * Menyimpan target beserta setoran pertamanya (jika lebih dari nol) dalam satu transaksi
+     * database.
+     */
     SavingsGoal save(SavingsGoal goal, BigDecimal initialAmount, LocalDate date);
 
     void update(SavingsGoal goal);
@@ -19,6 +22,6 @@ public interface SavingsRepository {
 
     BigDecimal totalSaved();
 
-    /** Sum of contributions made on or before the date. */
+    /** Jumlah setoran yang dilakukan pada atau sebelum tanggal tersebut. */
     BigDecimal totalSavedUpTo(LocalDate date);
 }

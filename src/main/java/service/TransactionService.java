@@ -16,10 +16,10 @@ import model.Transaction.TransactionFilter;
 import model.Transaction;
 import model.Wallet;
 
-/** Transaction operations. Depends on interfaces, never on SQLite classes. */
+/** Operasi transaksi. Bergantung pada interface, bukan pada class SQLite. */
 public class TransactionService {
 
-    /** Raw values collected by a form; amount and date are still text. */
+    /** Nilai mentah dari form; jumlah dan tanggal masih berupa teks. */
     public record Form(String type, String title, String amount, Category category, String date,
                        PaymentMethod paymentMethod, String description) {
     }
@@ -35,7 +35,7 @@ public class TransactionService {
         this.budgetService = budgetService;
     }
 
-    /** Turns form text into a validated Transaction subclass. */
+    /** Mengubah teks form menjadi subclass Transaction yang sudah divalidasi. */
     public Transaction build(int id, Form form) {
         Transaction t = TransactionFactory.create(form.type());
         t.setId(id);
@@ -50,9 +50,9 @@ public class TransactionService {
     }
 
     /**
-     * Inserts (id 0) or updates a transaction.
+     * Menambah (id 0) atau memperbarui transaksi.
      *
-     * @param allowOverBudget true once the user has confirmed an over-budget expense
+     * @param allowOverBudget true jika pengguna sudah mengonfirmasi pengeluaran di atas anggaran
      */
     public Transaction save(Transaction t, boolean allowOverBudget) {
         if (t == null) {
@@ -83,7 +83,7 @@ public class TransactionService {
         return repository.find(filter);
     }
 
-    /** Builds a filter from optional date text typed by the user. */
+    /** Menyusun filter dari teks tanggal opsional yang diketik pengguna. */
     public TransactionFilter filter(String keyword, String type, Category category,
                                     String from, String to) {
         LocalDate start = InputParser.optionalDate(from, "From date");
@@ -100,7 +100,7 @@ public class TransactionService {
         return new Wallet(findAll()).calculateBalance();
     }
 
-    /** Converts user text into values, with readable errors. */
+    /** Mengubah teks dari pengguna menjadi nilai, dengan pesan error yang mudah dibaca. */
     public final static class InputParser {
         private static final DateTimeFormatter DATE =
                 DateTimeFormatter.ofPattern("uuuu-MM-dd").withResolverStyle(ResolverStyle.STRICT);

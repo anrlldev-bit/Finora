@@ -45,7 +45,7 @@ import view.MainFrame.BasePanel;
 import view.Theme.Icons;
 import view.Ui.IconButton;
 
-/** Small factories for text and simple containers, and safe action handling. */
+/** Fungsi pembuat teks dan wadah sederhana, serta penanganan aksi yang aman. */
 final class Ui {
 
     private Ui() {
@@ -55,7 +55,7 @@ final class Ui {
         JLabel label = new JLabel(text);
         label.setFont(Theme.font(style, size));
         label.setForeground(color);
-        // User text must never be rendered as HTML.
+        // Teks dari pengguna tidak boleh ditampilkan sebagai HTML.
         label.putClientProperty("html.disable", Boolean.TRUE);
         return label;
     }
@@ -78,7 +78,7 @@ final class Ui {
         return value;
     }
 
-    /** Secondary (outlined) button. */
+    /** Tombol sekunder (bergaris tepi). */
     static JButton button(String text, Runnable action) {
         JButton button = new JButton(text);
         button.setName(text);
@@ -87,7 +87,10 @@ final class Ui {
         return button;
     }
 
-    /** Runs a user action; every failure becomes a readable dialog instead of a crash. */
+    /**
+     * Menjalankan aksi pengguna; setiap kegagalan menjadi dialog yang mudah dibaca, bukan membuat
+     * aplikasi berhenti.
+     */
     static boolean run(Component parent, Runnable action) {
         try {
             action.run();
@@ -111,7 +114,7 @@ final class Ui {
         return panel;
     }
 
-    /** Adds to a column with a gap above, keeping everything left aligned. */
+    /** Menambahkan ke kolom dengan jarak di atasnya, dengan semua elemen rata kiri. */
     static void add(JPanel column, JComponent part, int gap) {
         if (gap > 0) {
             column.add(Box.createVerticalStrut(gap));
@@ -120,7 +123,7 @@ final class Ui {
         column.add(part);
     }
 
-    /** Keeps content at its natural height when its container is taller. */
+    /** Menjaga konten pada tinggi aslinya saat wadahnya lebih tinggi. */
     static JPanel top(JComponent content) {
         JPanel panel = new JPanel(new BorderLayout());
         panel.setOpaque(false);
@@ -148,15 +151,15 @@ final class Ui {
         return panel;
     }
 
-    /** Responsive layout building blocks shared by every screen. */
+    /** Komponen dasar tata letak responsif yang dipakai semua layar. */
     final static class Layouts {
 
         private Layouts() {
         }
 
         /**
-         * Cards side by side in weighted columns. Below stackBelow pixels the row wraps
-         * to wrapColumns equal columns.
+         * Kartu berjajar dalam kolom berbobot. Di bawah lebar stackBelow piksel, baris dibungkus
+         * menjadi wrapColumns kolom yang sama lebar.
          */
         static JPanel row(int stackBelow, int wrapColumns, int[] weights, JComponent... parts) {
             JPanel panel = new JPanel(new Weighted(stackBelow, wrapColumns, weights));
@@ -168,7 +171,9 @@ final class Ui {
             return panel;
         }
 
-        /** Equal cards, as many per line as fit, never more than maxColumns. */
+        /**
+         * Kartu berukuran sama, sebanyak yang muat per baris, tetapi tidak lebih dari maxColumns.
+         */
         static JPanel grid(int minWidth, int maxColumns, java.util.List<? extends JComponent> parts) {
             JPanel panel = new JPanel(new Wrapping(minWidth, maxColumns));
             panel.setOpaque(false);
@@ -187,7 +192,7 @@ final class Ui {
                 int height = arrange(target, target.getWidth(), true);
                 if (height != lastHeight) {
                     lastHeight = height;
-                    // Deferred: a revalidate made during validation would be lost.
+                    // Ditunda: revalidate yang dipanggil saat proses validasi akan hilang.
                     SwingUtilities.invokeLater(((JComponent) target)::revalidate);
                 }
             }
@@ -211,12 +216,13 @@ final class Ui {
             public void removeLayoutComponent(Component component) {
             }
 
-            /** Places one line of equal-height cells and returns its height. */
+            /** Menempatkan satu baris sel dengan tinggi sama dan mengembalikan tingginya. */
             static int line(Container target, int from, int[] widths, int y, boolean apply) {
                 int height = 0;
                 for (int i = 0; i < widths.length; i++) {
                     Component c = target.getComponent(from + i);
-                    // Wrapping children need their width before they can report a height.
+                    // Komponen yang membungkus baris perlu mengetahui lebarnya sebelum dapat
+                    // menghitung tingginya.
                     if (apply) {
                         c.setSize(widths[i], c.getHeight());
                     }
@@ -291,7 +297,7 @@ final class Ui {
             return Math.max(0, y - Theme.GAP);
         }
 
-        /** Vertically scrolling page content that follows the viewport width. */
+        /** Konten halaman yang digulir secara vertikal dan mengikuti lebar viewport. */
         static class Page extends JPanel implements Scrollable {
             Page() {
                 setLayout(new BoxLayout(this, BoxLayout.Y_AXIS));
@@ -330,7 +336,7 @@ final class Ui {
         }
     }
 
-    /** The lime call-to-action pill. */
+    /** Tombol aksi utama berbentuk kapsul berwarna lime. */
     static class PrimaryButton extends JButton {
         PrimaryButton(String text, Runnable action) {
             super(text);
@@ -343,7 +349,7 @@ final class Ui {
         }
     }
 
-    /** Round icon-only button with a tooltip and accessible name. */
+    /** Tombol bulat berisi ikon saja, dengan tooltip dan nama aksesibilitas. */
     static class IconButton extends JButton {
         IconButton(String icon, String label, Runnable action) {
             this(icon, label, 36, action);
@@ -364,7 +370,7 @@ final class Ui {
         }
     }
 
-    /** Pill drop-down; the label function decides how each item reads. */
+    /** Drop-down berbentuk kapsul; fungsi label menentukan tampilan setiap item. */
     static class FilterDropdown<T> extends JComboBox<T> {
         FilterDropdown(String name, Function<T, String> label) {
             setName(name);
@@ -382,7 +388,7 @@ final class Ui {
         }
     }
 
-    /** A check box drawn as an on/off switch. */
+    /** Check box yang digambar sebagai sakelar nyala/mati. */
     static class ToggleSwitch extends JCheckBox {
         ToggleSwitch(String text) {
             super(text);
@@ -425,7 +431,7 @@ final class Ui {
         }
     }
 
-    /** Centred icon, headline and hint for places with no data yet. */
+    /** Ikon, judul, dan petunjuk di tengah untuk bagian yang belum memiliki data. */
     static class EmptyState extends JPanel {
         EmptyState(String headline, String hint) {
             this("wallet", headline, hint);
@@ -444,7 +450,7 @@ final class Ui {
         }
     }
 
-    /** Rounded progress bar that fills from zero when first shown. */
+    /** Progress bar membulat yang terisi dari nol saat pertama kali ditampilkan. */
     static class AnimatedProgress extends JComponent {
         private static final int MILLIS = 450;
         private final double percent;
@@ -504,9 +510,9 @@ final class Ui {
     }
 
     /**
-     * Date input with a calendar popup. Typing YYYY-MM-DD still works; the services
-     * validate the text. Picking a day fires the field's action listeners.
-     * Clicking the month title switches to a month and year chooser.
+     * Input tanggal dengan kalender popup. Pengetikan YYYY-MM-DD tetap bisa dipakai; service yang
+     * memvalidasi teksnya. Memilih hari akan memicu action listener kolom ini. Mengklik judul bulan
+     * membuka pemilih bulan dan tahun.
      */
     static class DateField extends JTextField {
         private static final int WIDTH = 296;
@@ -530,7 +536,7 @@ final class Ui {
             try {
                 shown = YearMonth.from(LocalDate.parse(getText().trim()));
             } catch (DateTimeParseException e) {
-                shown = YearMonth.now(); // empty or half typed: start at today
+                shown = YearMonth.now(); // kosong atau belum selesai diketik: mulai dari hari ini
             }
             choosingMonth = false;
             popup.setBackground(Theme.surface());
@@ -603,7 +609,7 @@ final class Ui {
                 cell.setName("day:" + date);
                 grid.add(cell);
             }
-            // Six full weeks keep the popup the same height for every month.
+            // Enam minggu penuh membuat tinggi popup sama untuk setiap bulan.
             for (int i = blanks + shown.lengthOfMonth(); i < 42; i++) {
                 grid.add(new JLabel());
             }
@@ -643,7 +649,10 @@ final class Ui {
             postActionEvent();
         }
 
-        /** Pill cell: lime when selected, outlined for today, soft on hover. */
+        /**
+         * Sel berbentuk kapsul: lime jika dipilih, bergaris tepi untuk hari ini, dan berwarna
+         * lembut saat disorot.
+         */
         private static final class Cell extends JButton {
             private final boolean chosen;
             private final boolean current;

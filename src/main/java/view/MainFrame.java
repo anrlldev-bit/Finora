@@ -46,7 +46,7 @@ import view.Ui.EmptyState;
 import view.Ui.IconButton;
 import view.Ui.Layouts;
 
-/** Application window: sidebar, header and the screens. Holds the selected month. */
+/** Jendela aplikasi: sidebar, header, dan layar-layar. Menyimpan bulan yang dipilih. */
 public class MainFrame extends JFrame {
     private final Accounts accounts;
     private AppContext app;
@@ -81,7 +81,7 @@ public class MainFrame extends JFrame {
         return image;
     }
 
-    /** Builds (or, after a theme change, rebuilds) the whole window. */
+    /** Membangun (atau, setelah tema diganti, membangun ulang) seluruh jendela. */
     void build() {
         screens.clear();
         screens.put("Dashboard", new DashboardPanel(app, this));
@@ -115,12 +115,14 @@ public class MainFrame extends JFrame {
         repaint();
     }
 
-    /** Replaces the system save dialog, so automated tests do not need it. */
+    /**
+     * Menggantikan dialog simpan bawaan sistem, sehingga pengujian otomatis tidak memerlukannya.
+     */
     public void setSavePicker(java.util.function.Function<String, java.io.File> picker) {
         savePicker = picker;
     }
 
-    /** Returns the chosen file, or null when the user cancels. */
+    /** Mengembalikan file yang dipilih, atau null jika pengguna membatalkan. */
     java.io.File askSaveFile(String suggested) {
         return savePicker.apply(suggested);
     }
@@ -140,10 +142,10 @@ public class MainFrame extends JFrame {
         refreshChrome();
     }
 
-    /** Updates the header and sidebar after data or preferences change. */
+    /** Memperbarui header dan sidebar setelah data atau preferensi berubah. */
     void refreshChrome() {
         User user = app.settings().user();
-        // Reports has its own month and year drop-downs.
+        // Layar laporan memiliki pilihan bulan dan tahun sendiri.
         boolean monthMatters = current.equals("Dashboard") || current.equals("Budgets");
         top.show(current, screens.get(current).subtitle(), month, monthMatters,
                 app.notifications().notices(month, LocalDate.now()), user.getName(),
@@ -160,7 +162,7 @@ public class MainFrame extends JFrame {
         navigate(current);
     }
 
-    /** Opens a screen and returns it, so shortcuts can start its actions. */
+    /** Membuka sebuah layar lalu mengembalikannya, agar pintasan dapat menjalankan aksinya. */
     <T extends BasePanel> T open(String name, Class<T> type) {
         navigate(name);
         return type.cast(screens.get(name));
@@ -191,13 +193,13 @@ public class MainFrame extends JFrame {
             signedIn = true;
             current = "Dashboard";
             month = YearMonth.now();
-            // Each account keeps its own theme.
+            // Setiap akun menyimpan temanya sendiri.
             Theme.apply(app.settings().user().isDarkMode());
             build();
         }, this::showLanding));
     }
 
-    /** Returns to the landing page; the password is needed to get back in. */
+    /** Kembali ke halaman awal; kata sandi diperlukan untuk masuk lagi. */
     void signOut() {
         if (ModalDialog.confirm(this, "Log out", "Close your finances and return to the start page?",
                 "Log out")) {
@@ -207,7 +209,7 @@ public class MainFrame extends JFrame {
         }
     }
 
-    /** A screen: scrollable content that reloads itself from the services. */
+    /** Sebuah layar: konten yang dapat digulir dan memuat ulang dirinya dari service. */
     abstract static class BasePanel extends JPanel {
         static final DateTimeFormatter MONTH = DateTimeFormatter.ofPattern("MMMM yyyy", Locale.ENGLISH);
 
@@ -227,15 +229,15 @@ public class MainFrame extends JFrame {
             add(scroll, BorderLayout.CENTER);
         }
 
-        /** Reloads everything shown from the database. */
+        /** Memuat ulang semua yang ditampilkan dari database. */
         abstract void refresh();
 
-        /** Page controls shown in the header, or null. */
+        /** Kontrol halaman yang ditampilkan di header, atau null. */
         javax.swing.JComponent headerActions() {
             return null;
         }
 
-        /** One line under the page title. */
+        /** Satu baris keterangan di bawah judul halaman. */
         abstract String subtitle();
 
         protected String money(BigDecimal value) {
@@ -255,7 +257,7 @@ public class MainFrame extends JFrame {
             return holder;
         }
 
-        /** Donut with a list of categories, their share and amount. */
+        /** Grafik donat dengan daftar kategori, porsi, dan jumlahnya. */
         protected JComponent breakdown(List<Map.Entry<Category, BigDecimal>> spending, int rows) {
             if (spending.isEmpty()) {
                 return new EmptyState("Budgets", "No expenses", "Spending by category appears here.");
@@ -281,7 +283,7 @@ public class MainFrame extends JFrame {
         }
     }
 
-    /** Fixed sidebar: brand, pages, account and sign out. */
+    /** Sidebar tetap: merek, daftar halaman, akun, dan tombol keluar. */
     static class NavigationSidebar extends JPanel {
         private final Map<String, JToggleButton> items = new LinkedHashMap<>();
         private final JPanel menu = Ui.column();
@@ -381,7 +383,7 @@ public class MainFrame extends JFrame {
         }
     }
 
-    /** Header: page title and description, month selector, notifications, theme, avatar. */
+    /** Header: judul dan deskripsi halaman, pemilih bulan, notifikasi, tema, dan avatar. */
     static class TopNavigation extends JPanel {
         private final JLabel title = Ui.label("", 24f, Font.BOLD, Theme.text());
         private final JLabel subtitle = Ui.muted("");
@@ -474,14 +476,14 @@ public class MainFrame extends JFrame {
             avatar.getAccessibleContext().setAccessibleName("Profile");
         }
 
-        /** Gives every button and drop-down in the header the same height. */
+        /** Menyamakan tinggi semua tombol dan drop-down di header. */
         private static void level(java.awt.Component component) {
             if (component instanceof javax.swing.JComboBox<?> combo) {
-                // Buttons paint 1px inside their bounds for the focus ring; combos do not.
+                // Tombol digambar 1px di dalam batasnya untuk cincin fokus; combo box tidak.
                 combo.setPreferredSize(null);
                 combo.setPreferredSize(new Dimension(combo.getPreferredSize().width, Theme.CONTROL_HEIGHT - 2));
             } else if (component instanceof javax.swing.AbstractButton) {
-                // FlatLaf raises the height and still sizes the width to the text.
+                // FlatLaf menaikkan tinggi dan tetap menyesuaikan lebar dengan teks.
                 ((javax.swing.JComponent) component).putClientProperty("JComponent.minimumHeight",
                         Theme.CONTROL_HEIGHT);
             } else if (component instanceof java.awt.Container container) {

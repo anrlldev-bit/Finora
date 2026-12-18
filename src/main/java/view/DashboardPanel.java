@@ -173,7 +173,7 @@ class DashboardPanel extends BasePanel {
                 .footer(compare);
     }
 
-    /** Soft tile with a coloured dot, a caption and an amount. */
+    /** Kotak lembut dengan titik berwarna, keterangan, dan jumlah. */
     private static JPanel figure(String caption, String value, Color dot) {
         JLabel name = Ui.muted(caption);
         name.setIcon(Icons.text("", dot, Theme.INK, 8));

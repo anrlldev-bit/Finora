@@ -8,7 +8,9 @@ import java.text.DecimalFormatSymbols;
 import java.util.Locale;
 import java.util.regex.Pattern;
 
-/** Shared rules for monetary values (two decimals, stored as integer cents). */
+/**
+ * Aturan bersama untuk nilai uang (dua desimal, disimpan sebagai bilangan bulat dalam satuan sen).
+ */
 public final class Money {
     public static final BigDecimal MAX = new BigDecimal("1000000000000");
 
@@ -39,7 +41,7 @@ public final class Money {
         return BigDecimal.valueOf(cents, 2);
     }
 
-    /** part / whole as a percentage; 0 when whole is not positive. */
+    /** Persentase bagian terhadap keseluruhan; bernilai 0 jika keseluruhan tidak lebih dari nol. */
     public static double percent(BigDecimal part, BigDecimal whole) {
         if (whole == null || whole.signum() <= 0) {
             return 0;
@@ -48,8 +50,8 @@ public final class Money {
     }
 
     /**
-     * Display currency. It controls symbol and separators only; stored amounts are
-     * never converted.
+     * Mata uang tampilan. Hanya mengatur simbol dan pemisah angka; nilai yang tersimpan tidak
+     * pernah dikonversi.
      */
     public enum Currency {
         IDR("Rp ", '.', ',', 0),
@@ -76,7 +78,7 @@ public final class Money {
             return sign + symbol + number(value.abs(), true);
         }
 
-        /** Text that parse() accepts, used to prefill edit fields. */
+        /** Teks yang dapat dibaca oleh parse(), dipakai untuk mengisi awal kolom saat mengedit. */
         public String formatPlain(BigDecimal value) {
             return number(value, false);
         }
@@ -98,7 +100,7 @@ public final class Money {
             return "1" + grouping + "250" + grouping + "000" + decimal + "50";
         }
 
-        /** Strict parsing: ambiguous separators are rejected instead of guessed. */
+        /** Pembacaan angka yang ketat: pemisah yang ambigu ditolak, bukan ditebak. */
         public BigDecimal parse(String text, String field) {
             if (text == null || text.isBlank()) {
                 throw new ValidationException(field + " is required.");

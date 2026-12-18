@@ -18,10 +18,10 @@ import model.FinancialReport;
 import model.Transaction.TransactionFilter;
 import model.Wallet;
 
-/** Builds reports and chart series from stored data, and writes exports. */
+/** Menyusun laporan dan data grafik dari data tersimpan, serta menulis file ekspor. */
 public class ReportService {
 
-    /** Figures for one month next to the month before it. */
+    /** Angka satu bulan yang disandingkan dengan bulan sebelumnya. */
     public record Summary(BigDecimal balance, BigDecimal previousBalance,
                           BigDecimal income, BigDecimal previousIncome,
                           BigDecimal expense, BigDecimal previousExpense,
@@ -59,7 +59,10 @@ public class ReportService {
         return new Wallet(transactions.find(TransactionFilter.between(null, date))).calculateBalance();
     }
 
-    /** Income and expense for count months ending at last, oldest first. */
+    /**
+     * Pemasukan dan pengeluaran untuk sejumlah bulan (count) yang berakhir pada bulan last, dari
+     * yang terlama.
+     */
     public List<MonthTotal> monthlyTotals(YearMonth last, int count) {
         List<MonthTotal> result = new ArrayList<>();
         for (int i = count - 1; i >= 0; i--) {
@@ -72,7 +75,7 @@ public class ReportService {
         return result;
     }
 
-    /** Running total of spending for each day of the month. */
+    /** Total pengeluaran berjalan untuk setiap hari dalam satu bulan. */
     public List<Map.Entry<LocalDate, BigDecimal>> cumulativeSpending(FinancialReport report) {
         List<Map.Entry<LocalDate, BigDecimal>> result = new ArrayList<>();
         BigDecimal total = BigDecimal.ZERO;
@@ -86,7 +89,10 @@ public class ReportService {
         return result;
     }
 
-    /** Writes any Exportable as UTF-8 with a BOM so spreadsheet apps read it correctly. */
+    /**
+     * Menulis objek Exportable apa pun sebagai UTF-8 dengan BOM agar terbaca benar oleh aplikasi
+     * spreadsheet.
+     */
     public void export(Exportable exportable, Path file) {
         try {
             Files.writeString(file, "﻿" + exportable.exportToCSV(), StandardCharsets.UTF_8);

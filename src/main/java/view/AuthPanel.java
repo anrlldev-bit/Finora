@@ -31,7 +31,7 @@ import view.Ui.IconButton;
 import view.Ui.Layouts;
 import view.Ui.PrimaryButton;
 
-/** Log in or sign up, switched with two tabs. */
+/** Masuk atau daftar, dipilih lewat dua tab. */
 class AuthPanel extends JPanel {
     private static final int FORM_WIDTH = 340;
 
@@ -71,7 +71,7 @@ class AuthPanel extends JPanel {
         showTab(signingUp);
     }
 
-    /** Rebuilds the card for the chosen tab. */
+    /** Menyusun ulang kartu sesuai tab yang dipilih. */
     private void showTab(boolean signingUp) {
         JTextField name = new JTextField(typedName);
         name.setName("authName");
@@ -118,7 +118,7 @@ class AuthPanel extends JPanel {
                 Arrays.fill(second, '\0');
             }
         });
-        // Enter in the last field submits.
+        // Tombol Enter pada kolom terakhir langsung mengirim form.
         (signingUp ? confirm : password).addActionListener(e -> submit.doClick());
         submit.setMaximumSize(new Dimension(FORM_WIDTH, 44));
         submit.setPreferredSize(new Dimension(FORM_WIDTH, 44));
@@ -196,7 +196,7 @@ class AuthPanel extends JPanel {
         Ui.add(form, input, 6);
     }
 
-    /** Dark brand panel: headline and what the account gives you. */
+    /** Panel merek berwarna gelap: judul utama dan manfaat yang diperoleh dari akun. */
     private static final class Art extends JPanel {
         Art() {
             super(new BorderLayout());
@@ -237,8 +237,8 @@ class AuthPanel extends JPanel {
     }
 
     /**
-     * First screen: editorial headline, a drawn product preview,
-     * and what the application does. The preview is an illustration, not user data.
+     * Layar pertama: judul besar, gambaran produk, dan penjelasan fungsi aplikasi. Gambaran
+     * tersebut hanya ilustrasi, bukan data pengguna.
      */
     static class LandingPanel extends JPanel {
 
@@ -319,7 +319,9 @@ class AuthPanel extends JPanel {
             return card;
         }
 
-        /** Product illustration painted on a 1000 x 440 canvas and scaled to the width. */
+        /**
+         * Ilustrasi produk yang digambar pada kanvas 1000 x 440 lalu diskalakan mengikuti lebar.
+         */
         private static final class Preview extends JComponent {
             private Timer timer;
             private long start;
@@ -383,7 +385,7 @@ class AuthPanel extends JPanel {
                 g.setColor(Theme.isDark() ? new Color(0x191919) : new Color(0xE9E9ED));
                 g.fillRoundRect(0, 20, 1000, 420, 44, 44);
 
-                // dark balance card with a lime glow
+                // kartu saldo gelap dengan pendaran warna lime
                 g.setColor(Theme.INK);
                 g.fillRoundRect(24, 44, 290, 180, 30, 30);
                 g.setPaint(new java.awt.RadialGradientPaint(300, 220, 230, new float[]{0f, 1f},
@@ -393,7 +395,7 @@ class AuthPanel extends JPanel {
                 text(g, "Rp 12.450.000", 48, 150, 30, Font.BOLD, Color.WHITE);
                 text(g, "+12.5% vs last month", 48, 192, 12, Font.PLAIN, Theme.LIME);
 
-                // chart card
+                // kartu grafik
                 panel(g, 330, 44, 420, 372);
                 text(g, "Financial activity", 354, 80, 15, Font.BOLD, Theme.text());
                 int[] heights = {120, 170, 140, 205, 175, 245};
@@ -405,7 +407,7 @@ class AuthPanel extends JPanel {
                     text(g, months[i], 366 + i * 64, 402, 11, Font.PLAIN, Theme.muted());
                 }
 
-                // budget card
+                // kartu anggaran
                 panel(g, 24, 240, 290, 176);
                 text(g, "Budget overview", 48, 276, 15, Font.BOLD, Theme.text());
                 String[] names = {"Food", "Transport", "Shopping"};
@@ -419,7 +421,7 @@ class AuthPanel extends JPanel {
                     g.fillRoundRect(130, y - 8, (int) (160 * used[i] * progress), 8, 8, 8);
                 }
 
-                // ring card
+                // kartu grafik cincin
                 panel(g, 766, 44, 210, 372);
                 text(g, "Savings", 790, 80, 15, Font.BOLD, Theme.text());
                 g.setStroke(new java.awt.BasicStroke(16, java.awt.BasicStroke.CAP_ROUND,

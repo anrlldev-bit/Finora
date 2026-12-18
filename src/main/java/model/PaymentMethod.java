@@ -2,7 +2,7 @@ package model;
 
 import exception.ValidationException;
 
-/** How a transaction was paid. */
+/** Cara pembayaran suatu transaksi. */
 public class PaymentMethod {
     private int id;
     private String name;

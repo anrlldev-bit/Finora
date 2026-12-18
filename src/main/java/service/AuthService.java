@@ -11,8 +11,8 @@ import javax.crypto.spec.PBEKeySpec;
 import model.User;
 
 /**
- * Password gate for the single local account. Only a salted PBKDF2 hash is stored.
- * It controls access through the application; it does not encrypt the database file.
+ * Pintu masuk berkata sandi untuk satu akun lokal. Yang disimpan hanya hash PBKDF2 beserta salt.
+ * Ini membatasi akses lewat aplikasi, tetapi tidak mengenkripsi file database.
  */
 public class AuthService {
     private static final int ITERATIONS = 120_000;
@@ -28,7 +28,7 @@ public class AuthService {
         return users.credentials().isPresent();
     }
 
-    /** Creates the password the first time; existing records are kept. */
+    /** Membuat kata sandi untuk pertama kali; catatan yang sudah ada tetap disimpan. */
     public void register(String name, char[] password, char[] confirmation) {
         if (hasAccount()) {
             throw new ValidationException("An account already exists on this computer.");
@@ -47,7 +47,7 @@ public class AuthService {
         String[] stored = users.credentials()
                 .orElseThrow(() -> new ValidationException("Create an account first."));
         byte[] salt = Base64.getDecoder().decode(stored[1]);
-        // Constant-time comparison.
+        // Perbandingan dengan waktu konstan.
         if (!MessageDigest.isEqual(Base64.getDecoder().decode(stored[0]), hash(password, salt))) {
             throw new ValidationException("Wrong password.");
         }

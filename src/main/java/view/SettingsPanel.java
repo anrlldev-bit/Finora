@@ -54,6 +54,8 @@ class SettingsPanel extends BasePanel {
             currency.addItem(c);
         }
         ButtonGroup themes = new ButtonGroup();
+        light.addActionListener(e -> Ui.run(this, () -> pickTheme(false)));
+        dark.addActionListener(e -> Ui.run(this, () -> pickTheme(true)));
         themes.add(light);
         themes.add(dark);
 
@@ -74,7 +76,7 @@ class SettingsPanel extends BasePanel {
                 Ui.top(Ui.button("Change password", this::changePassword)));
 
         JPanel right = Ui.column(Card.titled("Profile", null, null, account));
-        Ui.add(right, Card.titled("Appearance", "Choose a theme, then save", null, appearance), Theme.GAP);
+        Ui.add(right, Card.titled("Appearance", "Applied as soon as you pick one", null, appearance), Theme.GAP);
         Ui.add(right, Card.titled("Budget alerts", null, null, alerts), Theme.GAP);
         Ui.add(right, Ui.inline(new PrimaryButton("Save preferences", this::savePreferences)), Theme.GAP);
         Ui.add(right, Card.titled("Security", null, null, security), Theme.XL);
@@ -92,7 +94,7 @@ class SettingsPanel extends BasePanel {
         return group;
     }
 
-    /** A little drawing of the window in that theme. */
+    /** Gambar kecil jendela dalam tema tersebut. */
     private static JToggleButton themeTile(String text, boolean darkTile) {
         JToggleButton tile = new JToggleButton(text);
         tile.setName("theme:" + text);
@@ -100,7 +102,7 @@ class SettingsPanel extends BasePanel {
         tile.setHorizontalTextPosition(SwingConstants.CENTER);
         tile.setIconTextGap(Theme.SM);
         tile.setIcon(preview(darkTile));
-        // No button chrome: the outlined preview and bold name show the selection.
+        // Tanpa hiasan tombol: pratinjau bergaris tepi dan nama tebal menunjukkan pilihan.
         tile.setContentAreaFilled(false);
         tile.setBorderPainted(false);
         tile.setOpaque(false);
@@ -118,7 +120,7 @@ class SettingsPanel extends BasePanel {
                 g.setColor(new Color(darkTile ? 0x191919 : 0xFFFFFF));
                 g.fillRoundRect(x + 8, y + 8, 30, 68, 10, 10);
                 g.fillRoundRect(x + 46, y + 30, 96, 46, 10, 10);
-                g.setColor(Theme.INK);
+                g.setColor(darkTile ? new Color(0x4A4A4A) : Theme.INK);
                 g.fillRoundRect(x + 46, y + 8, 46, 16, 8, 8);
                 g.setColor(new Color(darkTile ? 0x303030 : 0xFFFFFF));
                 g.fillRoundRect(x + 96, y + 8, 46, 16, 8, 8);
@@ -127,7 +129,9 @@ class SettingsPanel extends BasePanel {
                 g.fillRoundRect(x + 56, y + 56, 12, 14, 4, 4);
                 g.fillRoundRect(x + 74, y + 44, 12, 26, 4, 4);
                 g.fillRoundRect(x + 92, y + 50, 12, 20, 4, 4);
-                g.setColor(((JToggleButton) c).isSelected() ? Theme.incomeLine() : Theme.border());
+                // Garis tepi mengikuti warna gambar, bukan tema aplikasi.
+                Color edge = new Color(darkTile ? 0x3A3A3A : 0xDCDCE0);
+                g.setColor(((JToggleButton) c).isSelected() ? Theme.incomeLine() : edge);
                 g.setStroke(new java.awt.BasicStroke(((JToggleButton) c).isSelected() ? 2.5f : 1f));
                 g.drawRoundRect(x, y, 149, 83, 18, 18);
                 g.dispose();
@@ -211,6 +215,20 @@ class SettingsPanel extends BasePanel {
             Ui.add(list, row, 0);
         }
         return list;
+    }
+
+    /** Langsung menerapkan tema; isian lain yang belum disimpan tetap dipertahankan. */
+    private void pickTheme(boolean darkMode) {
+        if (darkMode == app.settings().user().isDarkMode()) {
+            return;
+        }
+        app.settings().toggleDarkMode();
+        frame.applyTheme();
+        SettingsPanel fresh = frame.open("Settings", SettingsPanel.class);
+        fresh.name.setText(name.getText());
+        fresh.currency.setSelectedItem(currency.getSelectedItem());
+        fresh.threshold.setValue(threshold.getValue());
+        fresh.confirmOverBudget.setSelected(confirmOverBudget.isSelected());
     }
 
     private void savePreferences() {

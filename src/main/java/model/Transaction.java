@@ -10,8 +10,8 @@ import java.util.Map;
 import java.util.function.Supplier;
 
 /**
- * Common state of every money movement. Subclasses decide what the movement does
- * to the balance, so callers never need to know the concrete type.
+ * Data dasar setiap pergerakan uang. Subclass menentukan pengaruhnya terhadap saldo, sehingga
+ * pemanggil tidak perlu mengetahui jenis konkretnya.
  */
 public abstract class Transaction {
     public static final LocalDate EARLIEST_DATE = LocalDate.of(2000, 1, 1);
@@ -27,13 +27,13 @@ public abstract class Transaction {
     protected Transaction() {
     }
 
-    /** Stable code stored in the database, for example INCOME. */
+    /** Kode tetap yang disimpan di database, misalnya INCOME. */
     public abstract String getTransactionType();
 
-    /** Signed effect of this transaction on the balance. */
+    /** Pengaruh transaksi ini terhadap saldo, lengkap dengan tandanya (plus atau minus). */
     public abstract BigDecimal calculateBalanceImpact();
 
-    /** Checks that every required field is present and consistent. */
+    /** Memeriksa bahwa semua kolom wajib sudah terisi dan saling sesuai. */
     public void validate() {
         if (title == null) {
             throw new ValidationException("Title is required.");
@@ -129,7 +129,7 @@ public abstract class Transaction {
         this.description = value;
     }
 
-    /** Search criteria; a null field means "any". */
+    /** Kriteria pencarian; nilai null berarti "semua". */
     public record TransactionFilter(String keyword, String type, Integer categoryId,
                                     LocalDate from, LocalDate to) {
         public static TransactionFilter all() {
@@ -142,8 +142,8 @@ public abstract class Transaction {
     }
 
     /**
-     * Registry of transaction types. A new type is added by writing a subclass of
-     * Transaction and registering it; processing code does not change.
+     * Daftar jenis transaksi. Jenis baru ditambahkan dengan membuat subclass Transaction lalu
+     * mendaftarkannya; kode pemrosesan tidak perlu diubah.
      */
     public final static class TransactionFactory {
         private static final Map<String, Supplier<Transaction>> TYPES = new LinkedHashMap<>();

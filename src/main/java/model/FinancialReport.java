@@ -10,7 +10,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
-/** Snapshot of one month's finances that can be exported to CSV. */
+/** Rangkuman keuangan satu bulan yang dapat diekspor ke CSV. */
 public class FinancialReport implements Exportable {
     private final YearMonth month;
     private final List<Transaction> transactions;
@@ -52,7 +52,7 @@ public class FinancialReport implements Exportable {
         return wallet.expensesByCategory();
     }
 
-    /** Spending categories, largest first. */
+    /** Kategori pengeluaran, diurutkan dari yang terbesar. */
     public List<Map.Entry<Category, BigDecimal>> getTopSpending() {
         List<Map.Entry<Category, BigDecimal>> entries =
                 new ArrayList<>(getExpensesByCategory().entrySet());
@@ -111,7 +111,10 @@ public class FinancialReport implements Exportable {
         csv.append("\r\n");
     }
 
-    /** Quotes the cell and stops spreadsheets from running user text as a formula. */
+    /**
+     * Mengapit isi sel dengan tanda kutip dan mencegah spreadsheet menjalankan teks pengguna
+     * sebagai rumus.
+     */
     private static String escape(String cell) {
         String value = cell;
         if (!value.isEmpty() && "=+-@\t\r".indexOf(value.charAt(0)) >= 0
