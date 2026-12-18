@@ -10,7 +10,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
-/** Rangkuman keuangan satu bulan yang dapat diekspor ke CSV. */
+// Rangkuman keuangan satu bulan yang dapat diekspor ke CSV.
 public class FinancialReport implements Exportable {
     private final YearMonth month;
     private final List<Transaction> transactions;
@@ -52,7 +52,7 @@ public class FinancialReport implements Exportable {
         return wallet.expensesByCategory();
     }
 
-    /** Kategori pengeluaran, diurutkan dari yang terbesar. */
+    // Kategori pengeluaran, diurutkan dari yang terbesar.
     public List<Map.Entry<Category, BigDecimal>> getTopSpending() {
         List<Map.Entry<Category, BigDecimal>> entries =
                 new ArrayList<>(getExpensesByCategory().entrySet());
@@ -60,7 +60,7 @@ public class FinancialReport implements Exportable {
         return entries;
     }
 
-    /** Menyusun isi CSV: ringkasan, per kategori, daftar transaksi, lalu target tabungan. */
+    // Menyusun isi CSV: ringkasan, per kategori, daftar transaksi, lalu target tabungan.
     @Override
     public String exportToCSV() {
         StringBuilder csv = new StringBuilder();
@@ -102,7 +102,7 @@ public class FinancialReport implements Exportable {
         return String.format(Locale.US, "%.1f", value);
     }
 
-    /** Menambahkan satu baris CSV yang dipisahkan koma. */
+    // Menambahkan satu baris CSV yang dipisahkan koma.
     private static void row(StringBuilder csv, String... cells) {
         for (int i = 0; i < cells.length; i++) {
             if (i > 0) {
@@ -113,10 +113,8 @@ public class FinancialReport implements Exportable {
         csv.append("\r\n");
     }
 
-    /**
-     * Mengapit isi sel dengan tanda kutip dan mencegah spreadsheet menjalankan teks pengguna
-     * sebagai rumus.
-     */
+    // Mengapit isi sel dengan tanda kutip dan mencegah spreadsheet menjalankan teks pengguna
+    // sebagai rumus.
     private static String escape(String cell) {
         String value = cell;
         if (!value.isEmpty() && "=+-@\t\r".indexOf(value.charAt(0)) >= 0

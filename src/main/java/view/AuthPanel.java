@@ -31,7 +31,7 @@ import view.Ui.IconButton;
 import view.Ui.Layouts;
 import view.Ui.PrimaryButton;
 
-/** Masuk atau daftar, dipilih lewat dua tab. */
+// Masuk atau daftar, dipilih lewat dua tab.
 class AuthPanel extends JPanel {
     private static final int FORM_WIDTH = 340;
 
@@ -71,7 +71,7 @@ class AuthPanel extends JPanel {
         showTab(signingUp);
     }
 
-    /** Menyusun ulang kartu sesuai tab yang dipilih. */
+    // Menyusun ulang kartu sesuai tab yang dipilih.
     private void showTab(boolean signingUp) {
         JTextField name = new JTextField(typedName);
         name.setName("authName");
@@ -147,7 +147,7 @@ class AuthPanel extends JPanel {
         });
     }
 
-    /** Tab pilihan antara masuk dan daftar. */
+    // Tab pilihan antara masuk dan daftar.
     private JPanel tabs(boolean signingUp) {
         JPanel tabs = new JPanel(new java.awt.GridLayout(1, 2, 4, 0)) {
             @Override
@@ -197,7 +197,7 @@ class AuthPanel extends JPanel {
         Ui.add(form, input, 6);
     }
 
-    /** Panel merek berwarna gelap: judul utama dan manfaat yang diperoleh dari akun. */
+    // Panel merek berwarna gelap: judul utama dan manfaat yang diperoleh dari akun.
     private static final class Art extends JPanel {
         Art() {
             super(new BorderLayout());
@@ -237,10 +237,8 @@ class AuthPanel extends JPanel {
         }
     }
 
-    /**
-     * Layar pertama: judul besar, gambaran produk, dan penjelasan fungsi aplikasi. Gambaran
-     * tersebut hanya ilustrasi, bukan data pengguna.
-     */
+    // Layar pertama: judul besar, gambaran produk, dan penjelasan fungsi aplikasi. Gambaran
+    // tersebut hanya ilustrasi, bukan data pengguna.
     static class LandingPanel extends JPanel {
 
         LandingPanel(boolean hasAccount, Runnable logIn, Runnable signUp) {
@@ -320,9 +318,7 @@ class AuthPanel extends JPanel {
             return card;
         }
 
-        /**
-         * Ilustrasi produk yang digambar pada kanvas 1000 x 440 lalu diskalakan mengikuti lebar.
-         */
+        // Ilustrasi produk yang digambar pada kanvas 1000 x 440 lalu diskalakan mengikuti lebar.
         private static final class Preview extends JComponent {
             private Timer timer;
             private long start;

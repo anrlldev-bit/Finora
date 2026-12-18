@@ -21,7 +21,7 @@ import model.Transaction;
 import model.Wallet;
 import service.BudgetService.BudgetProgress;
 
-/** Aturan anggaran dan perhitungan progresnya. */
+// Aturan anggaran dan perhitungan progresnya.
 public class BudgetService {
     private final BudgetRepository budgets;
     private final TransactionRepository transactions;
@@ -34,10 +34,8 @@ public class BudgetService {
         this.users = users;
     }
 
-    /**
-     * Membuat anggaran; satu bulan dapat memiliki satu anggaran per kategori ditambah satu anggaran
-     * keseluruhan.
-     */
+    // Membuat anggaran. Satu bulan dapat memiliki satu anggaran per kategori ditambah satu anggaran
+    // keseluruhan.
     public Budget createBudget(YearMonth month, Category category, String limitText) {
         if (lookup(month).containsKey(Budget.key(month, category))) {
             throw new ValidationException(
@@ -46,7 +44,7 @@ public class BudgetService {
         return budgets.save(new Budget(0, month, category, parse(limitText)));
     }
 
-    /** Mengubah batas anggaran yang sudah ada. */
+    // Mengubah batas anggaran yang sudah ada.
     public void updateLimit(Budget budget, String limitText) {
         budget.setLimit(parse(limitText));
         budgets.update(budget);
@@ -59,7 +57,7 @@ public class BudgetService {
         budgets.delete(budget.getId());
     }
 
-    /** Anggaran satu bulan, dengan kunci Budget.key(month, category). */
+    // Anggaran satu bulan, dengan kunci Budget.key(month, category).
     public Map<String, Budget> lookup(YearMonth month) {
         Map<String, Budget> map = new HashMap<>();
         for (Budget budget : budgets.findByMonth(month)) {
@@ -68,7 +66,7 @@ public class BudgetService {
         return map;
     }
 
-    /** Progres semua anggaran pada bulan tersebut, anggaran keseluruhan lebih dahulu. */
+    // Progres semua anggaran pada bulan tersebut, anggaran keseluruhan lebih dahulu.
     public List<BudgetProgress> progress(YearMonth month) {
         List<Transaction> spending = monthTransactions(month);
         int threshold = users.load().getWarningThreshold();
@@ -81,10 +79,8 @@ public class BudgetService {
         return result;
     }
 
-    /**
-     * Angka sebulan penuh: memakai anggaran keseluruhan jika ada, jika tidak, jumlah semua anggaran
-     * kategori.
-     */
+    // Angka sebulan penuh: memakai anggaran keseluruhan jika ada, jika tidak, jumlah semua anggaran
+    // kategori.
     public Overview overview(YearMonth month) {
         List<BudgetProgress> all = progress(month);
         BigDecimal allocated = all.stream().filter(p -> p.budget().isOverall())
@@ -95,19 +91,17 @@ public class BudgetService {
         return new Overview(allocated, spent, allocated.subtract(spent));
     }
 
-    /** Ringkasan anggaran: dialokasikan, terpakai, dan sisa. */
+    // Ringkasan anggaran: dialokasikan, terpakai, dan sisa.
     public record Overview(BigDecimal allocated, BigDecimal spent, BigDecimal remaining) {
     }
 
-    /** Anggaran yang berstatus WARNING atau EXCEEDED. */
+    // Anggaran yang berstatus WARNING atau EXCEEDED.
     public List<BudgetProgress> alerts(YearMonth month) {
         return progress(month).stream().filter(p -> p.status() != BudgetStatus.SAFE).toList();
     }
 
-    /**
-     * Melempar exception jika menyimpan transaksi akan melewati anggaran, atau menambah
-     * kelebihannya. Transaksi yang sedang diedit tidak dihitung dua kali.
-     */
+    // Melempar exception jika menyimpan transaksi akan melewati anggaran, atau menambah
+    // kelebihannya. Transaksi yang sedang diedit tidak dihitung dua kali.
     public void ensureWithinBudget(Transaction candidate) {
         if (candidate.calculateBalanceImpact().signum() >= 0) {
             return;
@@ -139,7 +133,7 @@ public class BudgetService {
         return users.load().getCurrency().parse(limitText, "Budget limit");
     }
 
-    /** Pengeluaran yang dihitung untuk satu anggaran: semua, atau per kategori. */
+    // Pengeluaran yang dihitung untuk satu anggaran: semua, atau per kategori.
     private static BigDecimal spent(Budget budget, List<Transaction> list) {
         Wallet wallet = new Wallet(list);
         return budget.isOverall() ? wallet.calculateTotalExpense()
@@ -151,15 +145,15 @@ public class BudgetService {
         return transactions.find(TransactionFilter.between(month.atDay(1), month.atEndOfMonth()));
     }
 
-    /** Sebuah anggaran beserta jumlah yang sudah dibelanjakan. */
+    // Sebuah anggaran beserta jumlah yang sudah dibelanjakan.
     public record BudgetProgress(Budget budget, BigDecimal spent, BigDecimal remaining,
                                  double percent, BudgetStatus status) {
     }
 
-    /** Hal-hal yang perlu diperhatikan pengguna, diambil dari anggaran dan target tabungan. */
+    // Hal-hal yang perlu diperhatikan pengguna, diambil dari anggaran dan target tabungan.
     public static class NotificationService {
 
-        /** page adalah layar yang menangani pemberitahuan tersebut. */
+        // page adalah layar yang menangani pemberitahuan tersebut.
         public record Notice(String title, String detail, String page, boolean urgent) {
         }
 
@@ -171,7 +165,7 @@ public class BudgetService {
             this.savings = savings;
         }
 
-        /** Mengumpulkan peringatan anggaran serta target yang terlambat atau hampir jatuh tempo. */
+        // Mengumpulkan peringatan anggaran serta target yang terlambat atau hampir jatuh tempo.
         public List<Notice> notices(YearMonth month, LocalDate today) {
             List<Notice> notices = new ArrayList<>();
             for (BudgetProgress p : budgets.alerts(month)) {

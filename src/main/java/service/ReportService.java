@@ -18,17 +18,17 @@ import model.FinancialReport;
 import model.Transaction.TransactionFilter;
 import model.Wallet;
 
-/** Menyusun laporan dan data grafik dari data tersimpan, serta menulis file ekspor. */
+// Menyusun laporan dan data grafik dari data tersimpan, serta menulis file ekspor.
 public class ReportService {
 
-    /** Angka satu bulan yang disandingkan dengan bulan sebelumnya. */
+    // Angka satu bulan yang disandingkan dengan bulan sebelumnya.
     public record Summary(BigDecimal balance, BigDecimal previousBalance,
                           BigDecimal income, BigDecimal previousIncome,
                           BigDecimal expense, BigDecimal previousExpense,
                           BigDecimal saved, BigDecimal previousSaved) {
     }
 
-    /** Total pemasukan dan pengeluaran satu bulan, dipakai grafik. */
+    // Total pemasukan dan pengeluaran satu bulan, dipakai grafik.
     public record MonthTotal(YearMonth month, BigDecimal income, BigDecimal expense) {
     }
 
@@ -40,14 +40,14 @@ public class ReportService {
         this.savings = savings;
     }
 
-    /** Mengumpulkan transaksi dan target tabungan untuk laporan satu bulan. */
+    // Mengumpulkan transaksi dan target tabungan untuk laporan satu bulan.
     public FinancialReport monthlyReport(YearMonth month) {
         return new FinancialReport(month,
                 transactions.find(TransactionFilter.between(month.atDay(1), month.atEndOfMonth())),
                 savings.findAll());
     }
 
-    /** Membandingkan bulan yang dipilih dengan bulan sebelumnya. */
+    // Membandingkan bulan yang dipilih dengan bulan sebelumnya.
     public Summary summary(YearMonth month) {
         List<MonthTotal> two = monthlyTotals(month, 2);
         LocalDate end = month.atEndOfMonth();
@@ -58,15 +58,13 @@ public class ReportService {
                 savings.totalSavedUpTo(end), savings.totalSavedUpTo(previousEnd));
     }
 
-    /** Saldo dari seluruh transaksi sampai tanggal tersebut. */
+    // Saldo dari seluruh transaksi sampai tanggal tersebut.
     private BigDecimal balanceUpTo(LocalDate date) {
         return new Wallet(transactions.find(TransactionFilter.between(null, date))).calculateBalance();
     }
 
-    /**
-     * Pemasukan dan pengeluaran untuk sejumlah bulan (count) yang berakhir pada bulan last, dari
-     * yang terlama.
-     */
+    // Pemasukan dan pengeluaran untuk sejumlah bulan (count) yang berakhir pada bulan last, dari
+    // yang terlama.
     public List<MonthTotal> monthlyTotals(YearMonth last, int count) {
         List<MonthTotal> result = new ArrayList<>();
         for (int i = count - 1; i >= 0; i--) {
@@ -79,7 +77,7 @@ public class ReportService {
         return result;
     }
 
-    /** Total pengeluaran berjalan untuk setiap hari dalam satu bulan. */
+    // Total pengeluaran berjalan untuk setiap hari dalam satu bulan.
     public List<Map.Entry<LocalDate, BigDecimal>> cumulativeSpending(FinancialReport report) {
         List<Map.Entry<LocalDate, BigDecimal>> result = new ArrayList<>();
         BigDecimal total = BigDecimal.ZERO;
@@ -93,10 +91,8 @@ public class ReportService {
         return result;
     }
 
-    /**
-     * Menulis objek Exportable apa pun sebagai UTF-8 dengan BOM agar terbaca benar oleh aplikasi
-     * spreadsheet.
-     */
+    // Menulis objek Exportable apa pun sebagai UTF-8 dengan BOM agar terbaca benar oleh aplikasi
+    // spreadsheet.
     public void export(Exportable exportable, Path file) {
         try {
             Files.writeString(file, "﻿" + exportable.exportToCSV(), StandardCharsets.UTF_8);

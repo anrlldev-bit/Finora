@@ -27,7 +27,7 @@ import view.Ui.FilterDropdown;
 import view.Ui.Layouts;
 import view.Ui.PrimaryButton;
 
-/** Layar laporan bulanan dengan grafik dan ekspor CSV. */
+// Layar laporan bulanan dengan grafik dan ekspor CSV.
 class ReportPanel extends BasePanel {
     private final FilterDropdown<Month> month = new FilterDropdown<>("reportMonth",
             m -> m.getDisplayName(TextStyle.FULL, Locale.ENGLISH));
@@ -74,7 +74,7 @@ class ReportPanel extends BasePanel {
         }
     }
 
-    /** Membuat laporan bulan terpilih lalu menampilkannya. */
+    // Membuat laporan bulan terpilih lalu menampilkannya.
     @Override
     void refresh() {
         syncing = true;
@@ -125,7 +125,7 @@ class ReportPanel extends BasePanel {
                 null, Ui.top(list));
     }
 
-    /** Di kiri ikon, nama, dan bulan lalu; di kanan bulan ini beserta perubahannya. */
+    // Di kiri ikon, nama, dan bulan lalu. Di kanan bulan ini beserta perubahannya.
     private void compare(JPanel list, String name, String icon, BigDecimal before, BigDecimal now,
                          boolean risingIsGood) {
         javax.swing.JLabel badge = new javax.swing.JLabel(Icons.disc(icon, Theme.soft(), Theme.text(), 38));
@@ -160,7 +160,7 @@ class ReportPanel extends BasePanel {
         Ui.add(list, row, 0);
     }
 
-    /** Meminta lokasi file lalu menyimpan laporan sebagai CSV. */
+    // Meminta lokasi file lalu menyimpan laporan sebagai CSV.
     void export() {
         FinancialReport report = app.reports().monthlyReport(frame.month());
         File chosen = frame.askSaveFile(report.getExportFileName());
@@ -169,7 +169,7 @@ class ReportPanel extends BasePanel {
         }
         boolean typed = chosen.getName().toLowerCase(Locale.ROOT).endsWith(".csv");
         Path file = typed ? chosen.toPath() : Path.of(chosen.getPath() + ".csv");
-        // Dialog sistem sudah bertanya untuk nama yang dilihatnya; tanyakan lagi jika .csv
+        // Dialog sistem sudah bertanya untuk nama yang dilihatnya. Tanyakan lagi jika .csv
         // ditambahkan.
         if (!typed && file.toFile().exists() && !ModalDialog.confirm(this, "Replace file",
                 file.getFileName() + " already exists. Replace it?", "Replace")) {

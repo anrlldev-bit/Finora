@@ -12,7 +12,7 @@ import model.Transaction.TransactionFilter;
 import model.Wallet;
 import service.TransactionService.InputParser;
 
-/** Target tabungan. Uang yang ditabung disisihkan dari total saldo. */
+// Target tabungan. Uang yang ditabung disisihkan dari total saldo.
 public class SavingsService {
     private final SavingsRepository savings;
     private final TransactionRepository transactions;
@@ -33,13 +33,13 @@ public class SavingsService {
         return savings.totalSaved();
     }
 
-    /** Saldo yang belum disisihkan untuk target mana pun. */
+    // Saldo yang belum disisihkan untuk target mana pun.
     public BigDecimal availableBalance() {
         return new Wallet(transactions.find(TransactionFilter.all())).calculateBalance()
                 .subtract(totalSaved());
     }
 
-    /** Memvalidasi input, lalu membuat target beserta setoran awalnya. */
+    // Memvalidasi input, lalu membuat target beserta setoran awalnya.
     public SavingsGoal create(String name, String target, String initial, String deadline,
                               String description) {
         SavingsGoal goal = new SavingsGoal(0, name,
@@ -57,7 +57,7 @@ public class SavingsService {
         return savings.save(goal, start, LocalDate.now());
     }
 
-    /** Mengubah target; nilainya tidak boleh lebih kecil dari yang sudah ditabung. */
+    // Mengubah target. Nilainya tidak boleh lebih kecil dari yang sudah ditabung.
     public void update(SavingsGoal goal, String name, String target, String deadline,
                        String description) {
         BigDecimal newTarget = users.load().getCurrency().parse(target, "Target amount");
@@ -68,7 +68,7 @@ public class SavingsService {
                 InputParser.date(deadline, "Deadline"), description));
     }
 
-    /** Menambah setoran jika tidak melebihi sisa target maupun saldo tersedia. */
+    // Menambah setoran jika tidak melebihi sisa target maupun saldo tersedia.
     public void contribute(SavingsGoal goal, String amountText) {
         BigDecimal amount = users.load().getCurrency().parse(amountText, "Contribution");
         // Data dimuat ulang agar layar yang belum diperbarui tidak membuat target terisi berlebih.
@@ -82,12 +82,12 @@ public class SavingsService {
         savings.addContribution(goal.getId(), amount, LocalDate.now());
     }
 
-    /** Menghapus target mengembalikan uang yang disisihkan ke saldo tersedia. */
+    // Menghapus target mengembalikan uang yang disisihkan ke saldo tersedia.
     public void delete(SavingsGoal goal) {
         savings.delete(goal.getId());
     }
 
-    /** Menolak jika saldo yang belum disisihkan tidak mencukupi. */
+    // Menolak jika saldo yang belum disisihkan tidak mencukupi.
     private void requireAvailable(BigDecimal amount) {
         BigDecimal available = availableBalance();
         if (amount.compareTo(available) > 0) {

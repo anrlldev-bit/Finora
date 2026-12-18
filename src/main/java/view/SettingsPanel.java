@@ -34,7 +34,7 @@ import view.Ui.Layouts;
 import view.Ui.PrimaryButton;
 import view.Ui.ToggleSwitch;
 
-/** Layar profil, tema, peringatan anggaran, keamanan, dan metode pembayaran. */
+// Layar profil, tema, peringatan anggaran, keamanan, dan metode pembayaran.
 class SettingsPanel extends BasePanel {
     private final JTextField name = new JTextField(20);
     private final FilterDropdown<Currency> currency = new FilterDropdown<>("currency",
@@ -95,7 +95,7 @@ class SettingsPanel extends BasePanel {
         return group;
     }
 
-    /** Gambar kecil jendela dalam tema tersebut. */
+    // Gambar kecil jendela dalam tema tersebut.
     private static JToggleButton themeTile(String text, boolean darkTile) {
         JToggleButton tile = new JToggleButton(text);
         tile.setName("theme:" + text);
@@ -218,7 +218,7 @@ class SettingsPanel extends BasePanel {
         return list;
     }
 
-    /** Langsung menerapkan tema; isian lain yang belum disimpan tetap dipertahankan. */
+    // Langsung menerapkan tema. Isian lain yang belum disimpan tetap dipertahankan.
     private void pickTheme(boolean darkMode) {
         if (darkMode == app.settings().user().isDarkMode()) {
             return;
@@ -232,7 +232,7 @@ class SettingsPanel extends BasePanel {
         fresh.confirmOverBudget.setSelected(confirmOverBudget.isSelected());
     }
 
-    /** Menyimpan preferensi; jendela dibangun ulang jika tema berubah. */
+    // Menyimpan preferensi. Jendela dibangun ulang jika tema berubah.
     private void savePreferences() {
         boolean themeChanged = dark.isSelected() != app.settings().user().isDarkMode();
         app.settings().savePreferences(name.getText(), (Currency) currency.getSelectedItem(),
@@ -273,7 +273,7 @@ class SettingsPanel extends BasePanel {
         });
     }
 
-    /** Menghapus metode pembayaran setelah dikonfirmasi. */
+    // Menghapus metode pembayaran setelah dikonfirmasi.
     private void deleteMethod(PaymentMethod method) {
         if (ModalDialog.confirm(this, "Delete payment method", "Delete \"" + method.getName() + "\"?",
                 "Delete")) {

@@ -22,7 +22,7 @@ import javax.swing.UIManager;
 import model.Category;
 import view.Theme.Icons;
 
-/** Token desain: warna, huruf, jarak, radius sudut, dan ukuran komponen. */
+// Token desain: warna, huruf, jarak, radius sudut, dan ukuran komponen.
 public final class Theme {
     // warna merek
     public static final Color LIME = new Color(0xC6FF00);
@@ -59,7 +59,7 @@ public final class Theme {
     private Theme() {
     }
 
-    /** Memasang tema terang atau gelap beserta pengaturan komponen Swing. */
+    // Memasang tema terang atau gelap beserta pengaturan komponen Swing.
     public static void apply(boolean darkMode) {
         dark = darkMode;
         FlatInterFont.install();
@@ -106,7 +106,7 @@ public final class Theme {
         FlatLaf.updateUI();
     }
 
-    /** Font Inter disertakan dalam aplikasi; bold berarti varian semibold yang asli. */
+    // Font Inter disertakan dalam aplikasi. Bold berarti varian semibold yang asli.
     static Font font(int style, float size) {
         String family = style == Font.BOLD ? FlatInterFont.FAMILY_SEMIBOLD : FlatInterFont.FAMILY;
         return new Font(family, Font.PLAIN, 1).deriveFont(size);
@@ -120,7 +120,7 @@ public final class Theme {
         return dark;
     }
 
-    /** Warna latar; setiap fungsi warna berikut mengikuti tema yang aktif. */
+    // Warna latar. Setiap fungsi warna berikut mengikuti tema yang aktif.
     public static Color background() {
         return dark ? new Color(0x101010) : new Color(0xF4F4F6);
     }
@@ -129,7 +129,7 @@ public final class Theme {
         return dark ? new Color(0x191919) : Color.WHITE;
     }
 
-    /** Permukaan sekunder: kotak, jalur progres, dan chip yang tidak aktif. */
+    // Permukaan sekunder: kotak, jalur progres, dan chip yang tidak aktif.
     public static Color soft() {
         return dark ? new Color(0x242424) : new Color(0xF4F4F6);
     }
@@ -142,7 +142,7 @@ public final class Theme {
         return dark ? new Color(0xF5F5F5) : new Color(0x171717);
     }
 
-    /** Sedikit lebih gelap daripada #858585 pada mode terang agar teks kecil tetap terbaca. */
+    // Sedikit lebih gelap daripada #858585 pada mode terang agar teks kecil tetap terbaca.
     public static Color muted() {
         return dark ? new Color(0x999999) : new Color(0x717171);
     }
@@ -159,14 +159,12 @@ public final class Theme {
         return dark ? WARNING_FILL : new Color(0x9A5B00);
     }
 
-    /** Warna lime yang cukup kuat untuk garis grafik di latar putih. */
+    // Warna lime yang cukup kuat untuk garis grafik di latar putih.
     static Color incomeLine() {
         return dark ? LIME : new Color(0x86B300);
     }
 
-    /**
-     * Ikon garis dan lencana kategori yang digambar lewat kode: tanpa file gambar atau font ikon.
-     */
+    // Ikon garis dan lencana kategori yang digambar lewat kode: tanpa file gambar atau font ikon.
     final static class Icons {
 
         private Icons() {
@@ -201,7 +199,7 @@ public final class Theme {
             };
         }
 
-        /** Menggambar ikon garis sesuai namanya. */
+        // Menggambar ikon garis sesuai namanya.
         private static void draw(Graphics2D g, String kind) {
             switch (kind) {
                 case "Dashboard" -> {
@@ -308,7 +306,7 @@ public final class Theme {
             }
         }
 
-        /** Ikon garis di tengah lingkaran berwarna. */
+        // Ikon garis di tengah lingkaran berwarna.
         static Icon disc(String kind, Color fill, Color ink, int size) {
             return new Icon() {
                 @Override
@@ -341,7 +339,7 @@ public final class Theme {
                     g.setColor(fill);
                     g.fillOval(x, y, size, size);
                     g.setColor(ink);
-                    // Inisial memakai font aplikasi; simbol seperti ! dan tanda centang memerlukan
+                    // Inisial memakai font aplikasi. Simbol seperti ! dan tanda centang memerlukan
                     // font simbol.
                     g.setFont(!symbol.isEmpty() && Character.isLetter(symbol.charAt(0))
                             ? Theme.font(Font.BOLD, size * 2f / 5 + 1)
@@ -373,7 +371,7 @@ public final class Theme {
         }
     }
 
-    /** Gambar garis untuk kategori, dipilih berdasarkan kunci yang disimpan bersama kategori. */
+    // Gambar garis untuk kategori, dipilih berdasarkan kunci yang disimpan bersama kategori.
     final static class CategoryIcons {
         static final List<String> KEYS = List.of("salary", "freelance", "business", "investment", "gift", "coins",
                 "food", "car", "education", "shopping", "music", "health", "bills", "subscription",
@@ -382,7 +380,7 @@ public final class Theme {
         private CategoryIcons() {
         }
 
-        /** Ikon di atas kotak bersudut membulat yang diberi warna kategori. */
+        // Ikon di atas kotak bersudut membulat yang diberi warna kategori.
         static Icon tile(Category category, int size) {
             return tile(category.getIcon(), Color.decode(category.getColor()), size);
         }
@@ -417,7 +415,7 @@ public final class Theme {
             };
         }
 
-        /** Garis terbuka dari pasangan x,y pada grid berukuran 24 satuan. */
+        // Garis terbuka dari pasangan x,y pada grid berukuran 24 satuan.
         private static void line(Graphics2D g, double... points) {
             Path2D path = new Path2D.Double();
             path.moveTo(points[0], points[1]);

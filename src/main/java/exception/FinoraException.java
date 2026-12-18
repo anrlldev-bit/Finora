@@ -1,6 +1,6 @@
 package exception;
 
-/** Induk dari semua error aplikasi. Pesannya aman untuk ditampilkan kepada pengguna. */
+// Induk dari semua error aplikasi. Pesannya aman untuk ditampilkan kepada pengguna.
 public class FinoraException extends RuntimeException {
     public FinoraException(String message) {
         super(message);

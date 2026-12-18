@@ -60,10 +60,8 @@ import view.Ui.EmptyState;
 import view.Ui.IconButton;
 import view.Ui.PrimaryButton;
 
-/**
- * Satu-satunya bentuk dasar kartu: sudut membulat, garis tepi tipis, dan efek terangkat opsional
- * saat disorot.
- */
+// Satu-satunya bentuk dasar kartu: sudut membulat, garis tepi tipis, dan efek terangkat opsional
+// saat disorot.
 class Card extends JPanel {
     enum Tone { LIGHT, DARK }
 
@@ -86,7 +84,7 @@ class Card extends JPanel {
         setBorder(BorderFactory.createEmptyBorder(padding, padding, padding + SHADOW, padding));
     }
 
-    /** Kartu berjudul dengan kontrol opsional di pojok kanan atas. */
+    // Kartu berjudul dengan kontrol opsional di pojok kanan atas.
     static Card titled(String title, String caption, JComponent corner, JComponent content) {
         Card card = new Card();
         card.add(Ui.row(caption == null ? Ui.heading(title) : Ui.column(Ui.heading(title), Ui.muted(caption)),
@@ -100,7 +98,7 @@ class Card extends JPanel {
         return card;
     }
 
-    /** Mengangkat kartu selama penunjuk berada di dalamnya. */
+    // Mengangkat kartu selama penunjuk berada di dalamnya.
     void liftOnHover() {
         MouseAdapter hover = new MouseAdapter() {
             @Override
@@ -147,7 +145,7 @@ class Card extends JPanel {
         super.paintComponent(graphics);
     }
 
-    /** Label, nilai berukuran besar, perbandingan dengan tanda panah, dan ikon kecil. */
+    // Label, nilai berukuran besar, perbandingan dengan tanda panah, dan ikon kecil.
     static class SummaryCard extends Card {
 
         SummaryCard(String title, String value, String icon, JLabel note) {
@@ -168,7 +166,7 @@ class Card extends JPanel {
             liftOnHover();
         }
 
-        /** "+12.5% vs last month", diberi warna sesuai baik atau buruknya arah perubahan. */
+        // "+12.5% vs last month", diberi warna sesuai baik atau buruknya arah perubahan.
         static JLabel change(BigDecimal now, BigDecimal before, boolean risingIsGood, boolean onDark) {
             Color quiet = onDark ? new Color(0xBDBDBD) : Theme.muted();
             if (before.signum() == 0) {
@@ -186,7 +184,7 @@ class Card extends JPanel {
         }
     }
 
-    /** Kartu berisi grafik, dengan kontrol di kanan dan footer opsional. */
+    // Kartu berisi grafik, dengan kontrol di kanan dan footer opsional.
     static class FinancialChartCard extends Card {
 
         FinancialChartCard(String title, String caption, JComponent controls, JComponent chart) {
@@ -201,10 +199,10 @@ class Card extends JPanel {
         }
     }
 
-    /** Satu anggaran: kategori, batas, terpakai, sisa, progres, dan status. */
+    // Satu anggaran: kategori, batas, terpakai, sisa, progres, dan status.
     static class BudgetProgressCard extends Card {
 
-        /** Berikan actions null untuk versi hanya-baca yang dipakai di dashboard. */
+        // Berikan actions null untuk versi hanya-baca yang dipakai di dashboard.
         BudgetProgressCard(BudgetProgress p, Function<BigDecimal, String> money, Runnable edit, Runnable delete) {
             BudgetStatus status = p.status();
             JLabel name = Ui.heading(p.budget().getName());
@@ -256,7 +254,7 @@ class Card extends JPanel {
         }
     }
 
-    /** Satu target tabungan beserta progres dan tombol aksinya. */
+    // Satu target tabungan beserta progres dan tombol aksinya.
     static class SavingsGoalCard extends Card {
 
         SavingsGoalCard(SavingsGoal goal, Function<BigDecimal, String> money, Runnable contribute,
@@ -293,7 +291,7 @@ class Card extends JPanel {
         }
     }
 
-    /** Panel JFreeChart bertema yang dibuat dari data dari service. */
+    // Panel JFreeChart bertema yang dibuat dari data dari service.
     final static class Charts {
 
         private Charts() {
@@ -313,7 +311,7 @@ class Card extends JPanel {
             return data;
         }
 
-        /** Garis pemasukan dan pengeluaran; bulan terakhir (yang dipilih) diberi penanda besar. */
+        // Garis pemasukan dan pengeluaran. Bulan terakhir (yang dipilih) diberi penanda besar.
         static JComponent activity(List<MonthTotal> totals) {
             if (empty(totals)) {
                 return new EmptyState("Financial Reports", "No activity yet", "Add a transaction to see income and expenses.");
@@ -348,7 +346,7 @@ class Card extends JPanel {
             return panel(chart, 250);
         }
 
-        /** Batang membulat untuk pemasukan dan pengeluaran per bulan. */
+        // Batang membulat untuk pemasukan dan pengeluaran per bulan.
         static JComponent comparison(List<MonthTotal> totals) {
             if (empty(totals)) {
                 return new EmptyState("Financial Reports", "Nothing to compare", "Add transactions to compare months.");
@@ -361,7 +359,7 @@ class Card extends JPanel {
             return panel(chart, 250);
         }
 
-        /** Total pengeluaran berjalan sepanjang bulan. */
+        // Total pengeluaran berjalan sepanjang bulan.
         static JComponent trend(List<Map.Entry<LocalDate, BigDecimal>> points) {
             if (points.stream().allMatch(p -> p.getValue().signum() == 0)) {
                 return new EmptyState("Transactions", "No spending this month", "The trend appears after the first expense.");
@@ -391,7 +389,7 @@ class Card extends JPanel {
             return panel(chart, 250);
         }
 
-        /** Jumlah tersimpan dibandingkan dengan target untuk setiap tujuan. */
+        // Jumlah tersimpan dibandingkan dengan target untuk setiap tujuan.
         static JComponent savings(List<SavingsGoal> goals) {
             if (goals.isEmpty()) {
                 return new EmptyState("Savings Goals", "No savings goals", "Create a goal to analyse your savings.");
@@ -410,7 +408,7 @@ class Card extends JPanel {
             return panel(chart, 250);
         }
 
-        /** Grafik donat tanpa legenda; pemanggil menampilkan daftar kategori di sebelahnya. */
+        // Grafik donat tanpa legenda. Pemanggil menampilkan daftar kategori di sebelahnya.
         static JComponent donut(List<Map.Entry<Category, BigDecimal>> entries, int size) {
             DefaultPieDataset<String> data = new DefaultPieDataset<>();
             entries.forEach(e -> data.setValue(e.getKey().getName(), e.getValue()));

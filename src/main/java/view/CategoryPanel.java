@@ -23,7 +23,7 @@ import view.Ui.IconButton;
 import view.Ui.Layouts;
 import view.Ui.PrimaryButton;
 
-/** Layar pengelolaan kategori pemasukan dan pengeluaran. */
+// Layar pengelolaan kategori pemasukan dan pengeluaran.
 class CategoryPanel extends BasePanel {
     private static final String[] COLOURS = {"#10B981", "#14B8A6", "#0EA5E9", "#3B82F6", "#6366F1",
             "#8B5CF6", "#EC4899", "#EF4444", "#F97316", "#F59E0B", "#84CC16", "#64748B"};
@@ -76,7 +76,7 @@ class CategoryPanel extends BasePanel {
         replace(body, Layouts.grid(380, 2, columns));
     }
 
-    /** Dialog tambah atau ubah kategori: nama, ikon, dan warna. */
+    // Dialog tambah atau ubah kategori: nama, ikon, dan warna.
     private void dialog(Category existing) {
         ModalDialog dialog = new ModalDialog(this, existing == null ? "New category" : "Edit category");
         JTextField name = new JTextField(existing == null ? "" : existing.getName(), 20);
@@ -132,7 +132,7 @@ class CategoryPanel extends BasePanel {
         });
     }
 
-    /** Menghapus kategori; meminta pengganti jika masih dipakai. */
+    // Menghapus kategori. Meminta pengganti jika masih dipakai.
     private void delete(Category category) {
         int used = app.categories().usage(category);
         if (used == 0) {

@@ -42,10 +42,8 @@ import service.TransactionService;
 import view.MainFrame;
 import view.Theme;
 
-/**
- * Mengeklik GUI Swing yang sebenarnya dengan database sementara. Jalankan dengan: mvn test
- * -Dfinora.uitest=true. Jendela diletakkan di luar layar dan tidak pernah mengambil fokus.
- */
+// Mengeklik GUI Swing yang sebenarnya dengan database sementara. Jalankan dengan: mvn test
+// -Dfinora.uitest=true. Jendela diletakkan di luar layar dan tidak pernah mengambil fokus.
 @EnabledIfSystemProperty(named = "finora.uitest", matches = "true")
 class UiWalkthroughTest {
     @TempDir
@@ -94,7 +92,7 @@ class UiWalkthroughTest {
         app.close();
     }
 
-    /** Kata sandi khusus pengujian untuk database sementara. */
+    // Kata sandi khusus pengujian untuk database sementara.
     private static final String TEST_PASSWORD = "walkthrough-1";
 
     private void register() throws Exception {
@@ -326,7 +324,7 @@ class UiWalkthroughTest {
         click("avatar");
     }
 
-    /** Contoh data khusus untuk tangkapan layar; disimpan di database sementara. */
+    // Contoh data khusus untuk tangkapan layar. Disimpan di database sementara.
     private void seedHistory() {
         for (int back = 5; back >= 0; back--) {
             LocalDate day = YearMonth.now().minusMonths(back).atDay(3);
@@ -385,7 +383,7 @@ class UiWalkthroughTest {
         }
     }
 
-    /** Kontrol di header dan sidebar. */
+    // Kontrol di header dan sidebar.
     private void chrome() throws Exception {
         nav("Dashboard");
         click("Notifications");
@@ -536,7 +534,7 @@ class UiWalkthroughTest {
         click(name, name);
     }
 
-    /** Mengeklik tanpa memblokir, agar dialog modal dapat dikendalikan setelahnya. */
+    // Mengeklik tanpa memblokir, agar dialog modal dapat dikendalikan setelahnya.
     private void click(String label, String name) throws Exception {
         AbstractButton button = (AbstractButton) find(name);
         assertTrue(button.isEnabled(), label + " is disabled");
@@ -619,7 +617,7 @@ class UiWalkthroughTest {
         throw new AssertionError("No row " + title);
     }
 
-    /** Memilih satu baris lalu menjalankan aksi keyboardnya (Enter atau Delete). */
+    // Memilih satu baris lalu menjalankan aksi keyboardnya (Enter atau Delete).
     private void rowAction(String title, String action) throws Exception {
         JTable table = table();
         edt(() -> table.setRowSelectionInterval(rowOf(table, title), rowOf(table, title)));
@@ -637,7 +635,7 @@ class UiWalkthroughTest {
         settle();
     }
 
-    /** Membuka kalender pada kolom tanggal lalu mengeklik satu hari. */
+    // Membuka kalender pada kolom tanggal lalu mengeklik satu hari.
     private void pickDay(String name, LocalDate day) throws Exception {
         JTextField field = (JTextField) find(name);
         edt(() -> ((AbstractButton) field.getClientProperty("JTextField.trailingComponent")).doClick());
@@ -689,7 +687,7 @@ class UiWalkthroughTest {
         Thread.sleep(400);
         edt(() -> {
             frame.validate();
-            // Toast hanya sementara; tidak dimasukkan ke gambar dokumentasi.
+            // Toast hanya sementara. Tidak dimasukkan ke gambar dokumentasi.
             for (Component c : frame.getLayeredPane().getComponentsInLayer(javax.swing.JLayeredPane.POPUP_LAYER)) {
                 frame.getLayeredPane().remove(c);
             }

@@ -9,10 +9,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.Supplier;
 
-/**
- * Data dasar setiap pergerakan uang. Subclass menentukan pengaruhnya terhadap saldo, sehingga
- * pemanggil tidak perlu mengetahui jenis konkretnya.
- */
+// Data dasar setiap pergerakan uang. Subclass menentukan pengaruhnya terhadap saldo, sehingga
+// pemanggil tidak perlu mengetahui jenis konkretnya.
 public abstract class Transaction {
     public static final LocalDate EARLIEST_DATE = LocalDate.of(2000, 1, 1);
 
@@ -27,13 +25,13 @@ public abstract class Transaction {
     protected Transaction() {
     }
 
-    /** Kode tetap yang disimpan di database, misalnya INCOME. */
+    // Kode tetap yang disimpan di database, misalnya INCOME.
     public abstract String getTransactionType();
 
-    /** Pengaruh transaksi ini terhadap saldo, lengkap dengan tandanya (plus atau minus). */
+    // Pengaruh transaksi ini terhadap saldo, lengkap dengan tandanya (plus atau minus).
     public abstract BigDecimal calculateBalanceImpact();
 
-    /** Memeriksa bahwa semua kolom wajib sudah terisi dan saling sesuai. */
+    // Memeriksa bahwa semua kolom wajib sudah terisi dan saling sesuai.
     public void validate() {
         if (title == null) {
             throw new ValidationException("Title is required.");
@@ -129,7 +127,7 @@ public abstract class Transaction {
         this.description = value;
     }
 
-    /** Kriteria pencarian; nilai null berarti "semua". */
+    // Kriteria pencarian. Nilai null berarti "semua".
     public record TransactionFilter(String keyword, String type, Integer categoryId,
                                     LocalDate from, LocalDate to) {
         public static TransactionFilter all() {
@@ -141,10 +139,8 @@ public abstract class Transaction {
         }
     }
 
-    /**
-     * Daftar jenis transaksi. Jenis baru ditambahkan dengan membuat subclass Transaction lalu
-     * mendaftarkannya; kode pemrosesan tidak perlu diubah.
-     */
+    // Daftar jenis transaksi. Jenis baru ditambahkan dengan membuat subclass Transaction lalu
+    // mendaftarkannya. Kode pemrosesan tidak perlu diubah.
     public final static class TransactionFactory {
         private static final Map<String, Supplier<Transaction>> TYPES = new LinkedHashMap<>();
 
@@ -156,12 +152,12 @@ public abstract class Transaction {
         private TransactionFactory() {
         }
 
-        /** Mendaftarkan jenis transaksi baru beserta cara membuatnya. */
+        // Mendaftarkan jenis transaksi baru beserta cara membuatnya.
         public static void register(String type, Supplier<Transaction> constructor) {
             TYPES.put(type, constructor);
         }
 
-        /** Membuat objek sesuai kode jenis, misalnya INCOME menghasilkan Income. */
+        // Membuat objek sesuai kode jenis, misalnya INCOME menghasilkan Income.
         public static Transaction create(String type) {
             Supplier<Transaction> constructor = TYPES.get(type);
             if (constructor == null) {

@@ -32,7 +32,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import service.TransactionService;
 
-/** Setiap test memakai database sementara sendiri; data pengguna tidak pernah disentuh. */
+// Setiap test memakai database sementara sendiri. Data pengguna tidak pernah disentuh.
 class FinoraTest {
     @TempDir
     Path directory;
@@ -98,7 +98,7 @@ class FinoraTest {
         money("749999.50", wallet.calculateBalance());
     }
 
-    /** Open/closed: jenis baru dapat dipakai Wallet tanpa mengubah Wallet. */
+    // Open/closed: jenis baru dapat dipakai Wallet tanpa mengubah Wallet.
     @Test
     void newTransactionTypeNeedsNoProcessingChange() {
         class Fee extends Transaction {

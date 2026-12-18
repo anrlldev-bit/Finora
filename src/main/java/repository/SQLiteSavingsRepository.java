@@ -8,7 +8,7 @@ import java.util.List;
 import model.Money;
 import model.SavingsGoal;
 
-/** Penyimpanan target tabungan dan setorannya di SQLite. */
+// Penyimpanan target tabungan dan setorannya di SQLite.
 public class SQLiteSavingsRepository implements SavingsRepository {
     private final DatabaseManager db;
 
@@ -43,7 +43,7 @@ public class SQLiteSavingsRepository implements SavingsRepository {
         db.update("DELETE FROM savings_goals WHERE id = ?", id);
     }
 
-    /** Jumlah tersimpan tiap target dihitung dari total setorannya. */
+    // Jumlah tersimpan tiap target dihitung dari total setorannya.
     @Override
     public List<SavingsGoal> findAll() {
         return db.query("""

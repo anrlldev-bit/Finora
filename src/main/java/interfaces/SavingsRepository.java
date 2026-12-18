@@ -5,12 +5,10 @@ import java.time.LocalDate;
 import java.util.List;
 import model.SavingsGoal;
 
-/** Kontrak penyimpanan target tabungan beserta setorannya. */
+// Kontrak penyimpanan target tabungan beserta setorannya.
 public interface SavingsRepository {
-    /**
-     * Menyimpan target beserta setoran pertamanya (jika lebih dari nol) dalam satu transaksi
-     * database.
-     */
+    // Menyimpan target beserta setoran pertamanya (jika lebih dari nol) dalam satu transaksi
+    // database.
     SavingsGoal save(SavingsGoal goal, BigDecimal initialAmount, LocalDate date);
 
     void update(SavingsGoal goal);
@@ -23,6 +21,6 @@ public interface SavingsRepository {
 
     BigDecimal totalSaved();
 
-    /** Jumlah setoran yang dilakukan pada atau sebelum tanggal tersebut. */
+    // Jumlah setoran yang dilakukan pada atau sebelum tanggal tersebut.
     BigDecimal totalSavedUpTo(LocalDate date);
 }

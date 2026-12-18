@@ -8,10 +8,8 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-/**
- * Perhitungan saldo atas sekumpulan transaksi. Semua method memakai
- * Transaction.calculateBalanceImpact(), sehingga tidak pernah memeriksa jenis class konkretnya.
- */
+// Perhitungan saldo atas sekumpulan transaksi. Semua method memakai
+// Transaction.calculateBalanceImpact(), sehingga tidak pernah memeriksa jenis class konkretnya.
 public class Wallet implements FinancialCalculation {
     private final List<Transaction> transactions;
 
@@ -19,7 +17,7 @@ public class Wallet implements FinancialCalculation {
         this.transactions = new ArrayList<>(transactions);
     }
 
-    /** Saldo: jumlah pengaruh semua transaksi. */
+    // Saldo: jumlah pengaruh semua transaksi.
     @Override
     public BigDecimal calculateBalance() {
         BigDecimal balance = zero();
@@ -29,7 +27,7 @@ public class Wallet implements FinancialCalculation {
         return balance;
     }
 
-    /** Total dari pengaruh yang bernilai positif. */
+    // Total dari pengaruh yang bernilai positif.
     @Override
     public BigDecimal calculateTotalIncome() {
         BigDecimal total = zero();
@@ -39,7 +37,7 @@ public class Wallet implements FinancialCalculation {
         return total;
     }
 
-    /** Total dari pengaruh yang bernilai negatif, ditampilkan sebagai angka positif. */
+    // Total dari pengaruh yang bernilai negatif, ditampilkan sebagai angka positif.
     @Override
     public BigDecimal calculateTotalExpense() {
         BigDecimal total = zero();
@@ -49,7 +47,7 @@ public class Wallet implements FinancialCalculation {
         return total;
     }
 
-    /** Uang yang dibelanjakan per kategori (hanya transaksi yang mengurangi saldo). */
+    // Uang yang dibelanjakan per kategori (hanya transaksi yang mengurangi saldo).
     public Map<Category, BigDecimal> expensesByCategory() {
         Map<Category, BigDecimal> totals = new HashMap<>();
         for (Transaction transaction : transactions) {

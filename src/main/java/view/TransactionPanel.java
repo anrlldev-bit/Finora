@@ -52,7 +52,7 @@ import view.Ui.FilterDropdown;
 import view.Ui.Layouts;
 import view.Ui.PrimaryButton;
 
-/** Layar riwayat transaksi dengan pencarian, filter, dan urutan. */
+// Layar riwayat transaksi dengan pencarian, filter, dan urutan.
 class TransactionPanel extends BasePanel {
     private static final String[] SORTS =
             {"Newest first", "Oldest first", "Highest amount", "Lowest amount", "Title A to Z"};
@@ -158,13 +158,13 @@ class TransactionPanel extends BasePanel {
         reload();
     }
 
-    /** Menampilkan hasil pencarian yang dimulai dari tempat lain. */
+    // Menampilkan hasil pencarian yang dimulai dari tempat lain.
     void search(String keyword) {
         clear();
         search.setText(keyword);
     }
 
-    /** Memuat ulang otomatis saat filter berubah. */
+    // Memuat ulang otomatis saat filter berubah.
     private void autoReload() {
         if (!loading) {
             Ui.run(this, this::reload);
@@ -181,7 +181,7 @@ class TransactionPanel extends BasePanel {
         }
     }
 
-    /** Mencari sesuai filter lalu memperbarui tabel dan ringkasan. */
+    // Mencari sesuai filter lalu memperbarui tabel dan ringkasan.
     private void reload() {
         List<Transaction> rows = app.transactions().search(app.transactions().filter(search.getText(),
                 (String) type.getSelectedItem(), (Category) category.getSelectedItem(),
@@ -230,9 +230,7 @@ class TransactionPanel extends BasePanel {
         }
     }
 
-    /**
-     * Riwayat yang dapat diurutkan, dengan sorotan baris serta aksi edit dan hapus pada tiap baris.
-     */
+    // Riwayat yang dapat diurutkan, dengan sorotan baris serta aksi edit dan hapus pada tiap baris.
     static class TransactionTable extends JTable {
         static final int TITLE = 0;
         static final int DATE = 2;
@@ -355,7 +353,7 @@ class TransactionPanel extends BasePanel {
             return row < 0 ? null : model.rows.get(convertRowIndexToModel(row));
         }
 
-        /** Model data tabel: menentukan kolom dan isi setiap sel. */
+        // Model data tabel: menentukan kolom dan isi setiap sel.
         private static class Model extends AbstractTableModel {
             private List<Transaction> rows = new ArrayList<>();
             private Currency currency = Currency.IDR;
@@ -394,7 +392,7 @@ class TransactionPanel extends BasePanel {
             }
         }
 
-        /** Mengatur tampilan setiap sel tabel. */
+        // Mengatur tampilan setiap sel tabel.
         private class Renderer extends DefaultTableCellRenderer {
             private boolean actions;
 

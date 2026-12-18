@@ -8,16 +8,14 @@ import java.text.DecimalFormatSymbols;
 import java.util.Locale;
 import java.util.regex.Pattern;
 
-/**
- * Aturan bersama untuk nilai uang (dua desimal, disimpan sebagai bilangan bulat dalam satuan sen).
- */
+// Aturan bersama untuk nilai uang (dua desimal, disimpan sebagai bilangan bulat dalam satuan sen).
 public final class Money {
     public static final BigDecimal MAX = new BigDecimal("1000000000000");
 
     private Money() {
     }
 
-    /** Memastikan nilai uang lebih dari nol, tidak terlalu besar, dan maksimal dua desimal. */
+    // Memastikan nilai uang lebih dari nol, tidak terlalu besar, dan maksimal dua desimal.
     public static BigDecimal requirePositive(BigDecimal value, String field) {
         if (value == null) {
             throw new ValidationException(field + " is required.");
@@ -34,17 +32,17 @@ public final class Money {
         return value.setScale(2, RoundingMode.UNNECESSARY);
     }
 
-    /** Mengubah nilai uang menjadi sen untuk disimpan di database. */
+    // Mengubah nilai uang menjadi sen untuk disimpan di database.
     public static long toCents(BigDecimal value) {
         return value.movePointRight(2).longValueExact();
     }
 
-    /** Mengubah sen dari database kembali menjadi nilai uang. */
+    // Mengubah sen dari database kembali menjadi nilai uang.
     public static BigDecimal fromCents(long cents) {
         return BigDecimal.valueOf(cents, 2);
     }
 
-    /** Persentase bagian terhadap keseluruhan; bernilai 0 jika keseluruhan tidak lebih dari nol. */
+    // Persentase bagian terhadap keseluruhan. Bernilai 0 jika keseluruhan tidak lebih dari nol.
     public static double percent(BigDecimal part, BigDecimal whole) {
         if (whole == null || whole.signum() <= 0) {
             return 0;
@@ -52,10 +50,8 @@ public final class Money {
         return part.doubleValue() * 100.0 / whole.doubleValue();
     }
 
-    /**
-     * Mata uang tampilan. Hanya mengatur simbol dan pemisah angka; nilai yang tersimpan tidak
-     * pernah dikonversi.
-     */
+    // Mata uang tampilan. Hanya mengatur simbol dan pemisah angka. Nilai yang tersimpan tidak
+    // pernah dikonversi.
     public enum Currency {
         IDR("Rp ", '.', ',', 0),
         USD("$", ',', '.', 2),
@@ -76,13 +72,13 @@ public final class Money {
             this.minimumDecimals = minimumDecimals;
         }
 
-        /** Format tampilan lengkap dengan simbol mata uang dan pemisah ribuan. */
+        // Format tampilan lengkap dengan simbol mata uang dan pemisah ribuan.
         public String format(BigDecimal value) {
             String sign = value.signum() < 0 ? "-" : "";
             return sign + symbol + number(value.abs(), true);
         }
 
-        /** Teks yang dapat dibaca oleh parse(), dipakai untuk mengisi awal kolom saat mengedit. */
+        // Teks yang dapat dibaca oleh parse(), dipakai untuk mengisi awal kolom saat mengedit.
         public String formatPlain(BigDecimal value) {
             return number(value, false);
         }
@@ -104,7 +100,7 @@ public final class Money {
             return "1" + grouping + "250" + grouping + "000" + decimal + "50";
         }
 
-        /** Pembacaan angka yang ketat: pemisah yang ambigu ditolak, bukan ditebak. */
+        // Pembacaan angka yang ketat: pemisah yang ambigu ditolak, bukan ditebak.
         public BigDecimal parse(String text, String field) {
             if (text == null || text.isBlank()) {
                 throw new ValidationException(field + " is required.");

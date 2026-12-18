@@ -1,6 +1,6 @@
 package interfaces;
 
-/** Sesuatu yang dapat ditulis ke file CSV. */
+// Sesuatu yang dapat ditulis ke file CSV.
 public interface Exportable {
     String exportToCSV();
 

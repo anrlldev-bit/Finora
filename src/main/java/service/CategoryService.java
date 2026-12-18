@@ -5,7 +5,7 @@ import interfaces.CategoryRepository;
 import java.util.List;
 import model.Category;
 
-/** Aturan pengelolaan kategori. */
+// Aturan pengelolaan kategori.
 public class CategoryService {
     private final CategoryRepository repository;
 
@@ -21,7 +21,7 @@ public class CategoryService {
         return findAll().stream().filter(c -> c.getType().equals(type)).toList();
     }
 
-    /** Membuat (id 0) atau mengubah kategori. */
+    // Membuat (id 0) atau mengubah kategori.
     public Category save(int id, String name, String type, String icon, String color) {
         Category category = new Category(id, name, type, icon, color);
         for (Category other : findAll()) {
@@ -40,15 +40,13 @@ public class CategoryService {
         return category;
     }
 
-    /** Jumlah transaksi yang memakai kategori ini. */
+    // Jumlah transaksi yang memakai kategori ini.
     public int usage(Category category) {
         return repository.countTransactions(category.getId());
     }
 
-    /**
-     * Menghapus kategori. Jika masih dipakai transaksi, diperlukan kategori pengganti dengan jenis
-     * yang sama. Anggaran milik kategori yang dihapus ikut terhapus.
-     */
+    // Menghapus kategori. Jika masih dipakai transaksi, diperlukan kategori pengganti dengan jenis
+    // yang sama. Anggaran milik kategori yang dihapus ikut terhapus.
     public void delete(Category category, Category replacement) {
         int used = usage(category);
         if (used > 0 && replacement == null) {

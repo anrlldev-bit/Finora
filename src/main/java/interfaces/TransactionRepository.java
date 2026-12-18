@@ -5,7 +5,7 @@ import java.util.Optional;
 import model.Transaction.TransactionFilter;
 import model.Transaction;
 
-/** Kontrak penyimpanan transaksi; service hanya mengenal interface ini. */
+// Kontrak penyimpanan transaksi. Service hanya mengenal interface ini.
 public interface TransactionRepository {
     Transaction save(Transaction transaction);
 
@@ -15,6 +15,6 @@ public interface TransactionRepository {
 
     Optional<Transaction> findById(int id);
 
-    /** Urutan dari yang terbaru. */
+    // Urutan dari yang terbaru.
     List<Transaction> find(TransactionFilter filter);
 }

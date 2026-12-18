@@ -11,9 +11,7 @@ public final class Main {
     private Main() {
     }
 
-    /**
-     * Titik awal aplikasi: menentukan database, menangani error tak terduga, lalu membuka jendela.
-     */
+    // Titik awal aplikasi: menentukan database, menangani error tak terduga, lalu membuka jendela.
     public static void main(String[] args) {
         // -Dfinora.db=<file> mengarahkan aplikasi ke database lain (dipakai untuk demo dan
         // pengujian).

@@ -3,7 +3,7 @@ package model;
 import exception.ValidationException;
 import model.Money.Currency;
 
-/** Pengguna aplikasi beserta preferensinya. */
+// Pengguna aplikasi beserta preferensinya.
 public class User {
     private int id;
     private String name;
@@ -59,7 +59,7 @@ public class User {
         this.darkMode = darkMode;
     }
 
-    /** Persentase pemakaian anggaran saat statusnya berubah menjadi WARNING. */
+    // Persentase pemakaian anggaran saat statusnya berubah menjadi WARNING.
     public int getWarningThreshold() {
         return warningThreshold;
     }

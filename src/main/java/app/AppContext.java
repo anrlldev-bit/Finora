@@ -20,7 +20,7 @@ import service.SavingsService;
 import service.SettingsService;
 import service.TransactionService;
 
-/** Composition root: satu-satunya tempat yang memilih class repository konkret. */
+// Composition root: satu-satunya tempat yang memilih class repository konkret.
 public class AppContext implements AutoCloseable {
     private final DatabaseManager database;
     private final TransactionService transactions;
@@ -32,7 +32,7 @@ public class AppContext implements AutoCloseable {
     private final NotificationService notifications;
     private final AuthService auth;
 
-    /** Merakit repository dan service; dependensi diberikan lewat konstruktor. */
+    // Merakit repository dan service. Dependensi diberikan lewat konstruktor.
     public AppContext(Path databaseFile) {
         database = new DatabaseManager(databaseFile);
         TransactionRepository transactionRepository = new SQLiteTransactionRepository(database);

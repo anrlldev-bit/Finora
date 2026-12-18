@@ -9,12 +9,10 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Stream;
 
-/**
- * Akun-akun di komputer ini. Setiap akun memiliki file database sendiri, sehingga catatan seseorang
- * tidak pernah tercampur dengan milik orang lain. Akun pertama memakai file utama (catatan yang
- * dibuat sebelum ada fitur akun tetap tersimpan); akun berikutnya dibuat di folder "accounts" di
- * sebelahnya.
- */
+// Akun-akun di komputer ini. Setiap akun memiliki file database sendiri, sehingga catatan seseorang
+// tidak pernah tercampur dengan milik orang lain. Akun pertama memakai file utama (catatan yang
+// dibuat sebelum ada fitur akun tetap tersimpan). Akun berikutnya dibuat di folder "accounts" di
+// sebelahnya.
 public class Accounts implements AutoCloseable {
     private final Path primary;
     private final Path folder;
@@ -26,17 +24,17 @@ public class Accounts implements AutoCloseable {
         current = new AppContext(this.primary);
     }
 
-    /** Akun yang sedang masuk, atau akun utama sebelum ada yang masuk. */
+    // Akun yang sedang masuk, atau akun utama sebelum ada yang masuk.
     public AppContext current() {
         return current;
     }
 
-    /** Bernilai true jika sudah ada minimal satu akun di komputer ini. */
+    // Bernilai true jika sudah ada minimal satu akun di komputer ini.
     public boolean any() {
         return files().stream().anyMatch(file -> nameOf(file) != null);
     }
 
-    /** Mencari akun dengan nama tersebut lalu memeriksa kata sandinya. */
+    // Mencari akun dengan nama tersebut lalu memeriksa kata sandinya.
     public AppContext login(String name, char[] password) {
         if (name == null || name.isBlank()) {
             throw new ValidationException("Enter your name.");
@@ -60,7 +58,7 @@ public class Accounts implements AutoCloseable {
         throw new ValidationException("Wrong name or password.");
     }
 
-    /** Membuat akun baru; jika gagal, file database yang belum selesai dihapus kembali. */
+    // Membuat akun baru. Jika gagal, file database yang belum selesai dihapus kembali.
     public AppContext register(String name, char[] password, char[] confirmation) {
         String wanted = name == null ? "" : name.trim();
         if (files().stream().anyMatch(file -> wanted.equalsIgnoreCase(nameOf(file)))) {
@@ -81,7 +79,7 @@ public class Accounts implements AutoCloseable {
         return use(context);
     }
 
-    /** Nama akun yang tersimpan di file, atau null jika file belum memiliki akun. */
+    // Nama akun yang tersimpan di file, atau null jika file belum memiliki akun.
     private String nameOf(Path file) {
         try (AppContext context = new AppContext(file)) {
             return context.auth().hasAccount() ? context.settings().user().getName() : null;
@@ -90,7 +88,7 @@ public class Accounts implements AutoCloseable {
         }
     }
 
-    /** Semua file database akun: file utama ditambah isi folder "accounts". */
+    // Semua file database akun: file utama ditambah isi folder "accounts".
     private List<Path> files() {
         List<Path> files = new ArrayList<>();
         files.add(primary);
@@ -104,7 +102,7 @@ public class Accounts implements AutoCloseable {
         return files;
     }
 
-    /** Nama file akun berikutnya yang belum dipakai. */
+    // Nama file akun berikutnya yang belum dipakai.
     private Path freeFile() {
         int number = 2;
         while (Files.exists(folder.resolve("account-" + number + ".db"))) {
@@ -121,7 +119,7 @@ public class Accounts implements AutoCloseable {
         }
     }
 
-    /** Menutup akun sebelumnya lalu menjadikan akun ini sebagai akun aktif. */
+    // Menutup akun sebelumnya lalu menjadikan akun ini sebagai akun aktif.
     private AppContext use(AppContext context) {
         current.close();
         current = context;

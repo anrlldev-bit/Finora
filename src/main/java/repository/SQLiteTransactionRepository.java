@@ -15,7 +15,7 @@ import model.Transaction.TransactionFactory;
 import model.Transaction.TransactionFilter;
 import model.Transaction;
 
-/** Penyimpanan transaksi di SQLite. */
+// Penyimpanan transaksi di SQLite.
 public class SQLiteTransactionRepository implements TransactionRepository {
     private static final String SELECT = """
             SELECT t.id, t.title, t.amount_cents, t.type, t.date, t.description,
@@ -62,7 +62,7 @@ public class SQLiteTransactionRepository implements TransactionRepository {
         return db.query(SELECT + " WHERE t.id = ?", this::map, id).stream().findFirst();
     }
 
-    /** Menyusun query sesuai filter; hanya kriteria yang diisi yang ditambahkan. */
+    // Menyusun query sesuai filter. Hanya kriteria yang diisi yang ditambahkan.
     @Override
     public List<Transaction> find(TransactionFilter filter) {
         StringBuilder sql = new StringBuilder(SELECT).append(" WHERE 1 = 1");
@@ -94,7 +94,7 @@ public class SQLiteTransactionRepository implements TransactionRepository {
         return db.query(sql.toString(), this::map, params.toArray());
     }
 
-    /** Factory mengembalikan subclass yang sesuai dengan kode jenis yang tersimpan. */
+    // Factory mengembalikan subclass yang sesuai dengan kode jenis yang tersimpan.
     private Transaction map(ResultSet row) throws SQLException {
         Transaction t = TransactionFactory.create(row.getString("type"));
         t.setId(row.getInt("id"));

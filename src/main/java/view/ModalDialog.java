@@ -47,11 +47,9 @@ import view.Ui.DateField;
 import view.Ui.FilterDropdown;
 import view.Ui.PrimaryButton;
 
-/**
- * Modal bersudut membulat yang muncul perlahan di atas jendela yang digelapkan. Pada form, callback
- * simpan mengembalikan true untuk menutup; FinoraException ditampilkan di dalam dialog agar input
- * tidak hilang.
- */
+// Modal bersudut membulat yang muncul perlahan di atas jendela yang digelapkan. Pada form, callback
+// simpan mengembalikan true untuk menutup. FinoraException ditampilkan di dalam dialog agar input
+// tidak hilang.
 class ModalDialog extends JDialog {
     private static final int WIDTH = 440;
 
@@ -99,7 +97,7 @@ class ModalDialog extends JDialog {
         }
     }
 
-    /** Membuat dialog dapat digeser dengan menarik judulnya. */
+    // Membuat dialog dapat digeser dengan menarik judulnya.
     private void draggable(Component handle) {
         MouseAdapter drag = new MouseAdapter() {
             private Point from;
@@ -130,7 +128,7 @@ class ModalDialog extends JDialog {
 
     void note(String text) {
         JLabel note = Ui.body(text);
-        // HTML membungkus pesan panjang ke baris baru; teksnya di-escape terlebih dahulu.
+        // HTML membungkus pesan panjang ke baris baru. Teksnya di-escape terlebih dahulu.
         note.putClientProperty("html.disable", null);
         note.setText("<html><body style='width:280px'>" + escape(text) + "</body></html>");
         Ui.add(fields, note, fields.getComponentCount() == 0 ? 0 : Theme.MD);
@@ -140,7 +138,7 @@ class ModalDialog extends JDialog {
         return text.replace("&", "&amp;").replace("<", "&lt;").replace("\n", "<br>");
     }
 
-    /** Menampilkan form dengan tombol Cancel dan tombol simpan utama. */
+    // Menampilkan form dengan tombol Cancel dan tombol simpan utama.
     void open(String saveText, BooleanSupplier onSave) {
         JButton save = new PrimaryButton(saveText, () -> {
         });
@@ -164,7 +162,7 @@ class ModalDialog extends JDialog {
         present();
     }
 
-    /** Menampilkan pesan error di dalam dialog tanpa menghapus isian. */
+    // Menampilkan pesan error di dalam dialog tanpa menghapus isian.
     private void showError(String text) {
         error.putClientProperty("html.disable", null);
         error.setText("<html><body style='width:280px'>" + escape(text) + "</body></html>");
@@ -192,7 +190,7 @@ class ModalDialog extends JDialog {
             fade.start();
         }
         setVisible(true);
-        // setVisible menahan eksekusi sampai dialog ditutup; setelah itu efek gelap dihilangkan.
+        // setVisible menahan eksekusi sampai dialog ditutup. Setelah itu efek gelap dihilangkan.
         if (previousGlass != null) {
             RootPaneContainer owner = (RootPaneContainer) getOwner();
             owner.getGlassPane().setVisible(false);
@@ -200,7 +198,7 @@ class ModalDialog extends JDialog {
         }
     }
 
-    /** Menggelapkan jendela induk dan mengembalikan glass pane sebelumnya. */
+    // Menggelapkan jendela induk dan mengembalikan glass pane sebelumnya.
     private Component dim() {
         if (!(getOwner() instanceof RootPaneContainer owner) || getOwner() instanceof ModalDialog) {
             return null;
@@ -236,7 +234,7 @@ class ModalDialog extends JDialog {
         dialog.present();
     }
 
-    /** Dialog konfirmasi; bernilai true jika pengguna menyetujui. */
+    // Dialog konfirmasi. Bernilai true jika pengguna menyetujui.
     static boolean confirm(Component parent, String title, String text, String yes) {
         ModalDialog dialog = new ModalDialog(parent, title);
         dialog.note(text);
@@ -252,7 +250,7 @@ class ModalDialog extends JDialog {
         return answer[0];
     }
 
-    /** Pesan singkat yang meluncur masuk di kanan bawah jendela. */
+    // Pesan singkat yang meluncur masuk di kanan bawah jendela.
     static class ToastNotification extends JLabel {
 
         private ToastNotification(String message, Color dot) {
@@ -323,7 +321,7 @@ class ModalDialog extends JDialog {
         }
     }
 
-    /** Dialog tambah dan edit; semua aturan berada di TransactionService. */
+    // Dialog tambah dan edit. Semua aturan berada di TransactionService.
     final static class TransactionDialog {
 
         private TransactionDialog() {
@@ -334,9 +332,7 @@ class ModalDialog extends JDialog {
                     : code.charAt(0) + code.substring(1).toLowerCase(java.util.Locale.ROOT);
         }
 
-        /**
-         * existing bernilai null saat menambah; startType memilih jenis awal untuk catatan baru.
-         */
+        // existing bernilai null saat menambah. startType memilih jenis awal untuk catatan baru.
         static void open(Component parent, AppContext app, Transaction existing, String startType,
                          Runnable onSaved) {
             ModalDialog dialog = new ModalDialog(parent,
@@ -403,9 +399,7 @@ class ModalDialog extends JDialog {
             });
         }
 
-        /**
-         * Pesan berhasil, diganti dengan peringatan anggaran jika bulan tersebut mendekati batas.
-         */
+        // Pesan berhasil, diganti dengan peringatan anggaran jika bulan tersebut mendekati batas.
         private static void notifyResult(Component parent, AppContext app, Transaction t) {
             if (t.calculateBalanceImpact().signum() < 0) {
                 for (BudgetProgress p : app.budgets().alerts(YearMonth.from(t.getDate()))) {

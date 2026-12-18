@@ -19,7 +19,7 @@ import view.Ui.FilterDropdown;
 import view.Ui.Layouts;
 import view.Ui.PrimaryButton;
 
-/** Layar anggaran bulanan beserta progresnya. */
+// Layar anggaran bulanan beserta progresnya.
 class BudgetPanel extends BasePanel {
     private final JPanel body = holder();
 
@@ -46,7 +46,7 @@ class BudgetPanel extends BasePanel {
         frame.refreshChrome();
     }
 
-    /** Membaca ulang anggaran lalu menyusun kartunya. */
+    // Membaca ulang anggaran lalu menyusun kartunya.
     @Override
     void refresh() {
         Overview overview = app.budgets().overview(frame.month());
@@ -73,7 +73,7 @@ class BudgetPanel extends BasePanel {
         replace(body, sections);
     }
 
-    /** Dialog untuk membuat anggaran baru. */
+    // Dialog untuk membuat anggaran baru.
     void create() {
         ModalDialog dialog = new ModalDialog(this, "New budget for " + frame.month().format(MONTH));
         FilterDropdown<Object> category = new FilterDropdown<>("Applies to", String::valueOf);
