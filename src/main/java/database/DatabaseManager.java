@@ -18,6 +18,7 @@ import java.util.List;
 /** Mengelola koneksi SQLite, struktur tabel, dan fungsi bantu JDBC yang dipakai oleh repository. */
 public class DatabaseManager implements AutoCloseable {
 
+    /** Mengubah satu baris hasil query menjadi objek Java. */
     @FunctionalInterface
     public interface RowMapper<T> {
         T map(ResultSet row) throws SQLException;
@@ -82,6 +83,7 @@ public class DatabaseManager implements AutoCloseable {
 
     private Connection connection;
 
+    /** Membuka (atau membuat) database, mengaktifkan foreign key, lalu menyiapkan tabel. */
     public DatabaseManager(Path file) {
         try {
             Path parent = file.toAbsolutePath().getParent();
@@ -112,6 +114,7 @@ public class DatabaseManager implements AutoCloseable {
         }
     }
 
+    /** Membuat tabel, menjalankan migrasi, dan mengisi data awal dalam satu transaksi. */
     private void initialise() {
         inTransaction(() -> {
             for (String sql : SCHEMA) {
@@ -194,6 +197,7 @@ public class DatabaseManager implements AutoCloseable {
         }
     }
 
+    /** Menjalankan perintah tulis; nilai dikirim sebagai parameter agar aman dari SQL injection. */
     public int update(String sql, Object... params) {
         try (PreparedStatement statement = prepare(sql, params)) {
             return statement.executeUpdate();
@@ -208,6 +212,7 @@ public class DatabaseManager implements AutoCloseable {
         return (int) count("SELECT last_insert_rowid()");
     }
 
+    /** Menjalankan SELECT lalu mengubah setiap baris menjadi objek. */
     public <T> List<T> query(String sql, RowMapper<T> mapper, Object... params) {
         try (PreparedStatement statement = prepare(sql, params);
              ResultSet rows = statement.executeQuery()) {
@@ -221,6 +226,7 @@ public class DatabaseManager implements AutoCloseable {
         }
     }
 
+    /** Mengambil satu angka, misalnya hasil COUNT atau SUM. */
     public long count(String sql, Object... params) {
         return query(sql, row -> row.getLong(1), params).get(0);
     }
@@ -233,6 +239,7 @@ public class DatabaseManager implements AutoCloseable {
         return statement;
     }
 
+    /** Mengubah SQLException menjadi exception aplikasi dengan pesan yang dimengerti. */
     private static FinoraException translate(SQLException e) {
         String message = String.valueOf(e.getMessage());
         if (message.contains("UNIQUE")) {

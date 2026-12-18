@@ -156,10 +156,12 @@ public abstract class Transaction {
         private TransactionFactory() {
         }
 
+        /** Mendaftarkan jenis transaksi baru beserta cara membuatnya. */
         public static void register(String type, Supplier<Transaction> constructor) {
             TYPES.put(type, constructor);
         }
 
+        /** Membuat objek sesuai kode jenis, misalnya INCOME menghasilkan Income. */
         public static Transaction create(String type) {
             Supplier<Transaction> constructor = TYPES.get(type);
             if (constructor == null) {

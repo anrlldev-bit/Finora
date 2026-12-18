@@ -134,6 +134,7 @@ public class MainFrame extends JFrame {
         return dialog.getFile() == null ? null : new java.io.File(dialog.getDirectory(), dialog.getFile());
     }
 
+    /** Berpindah layar lalu memuat ulang datanya. */
     void navigate(String name) {
         current = name;
         cards.show(content, name);
@@ -493,6 +494,7 @@ public class MainFrame extends JFrame {
             }
         }
 
+        /** Menampilkan daftar pemberitahuan di bawah ikon lonceng. */
         private void showNotices() {
             JPopupMenu menu = new JPopupMenu();
             menu.setName("notifications");

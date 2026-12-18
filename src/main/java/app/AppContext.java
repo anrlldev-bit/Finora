@@ -32,6 +32,7 @@ public class AppContext implements AutoCloseable {
     private final NotificationService notifications;
     private final AuthService auth;
 
+    /** Merakit repository dan service; dependensi diberikan lewat konstruktor. */
     public AppContext(Path databaseFile) {
         database = new DatabaseManager(databaseFile);
         TransactionRepository transactionRepository = new SQLiteTransactionRepository(database);

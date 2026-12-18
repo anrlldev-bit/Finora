@@ -3,6 +3,7 @@ package interfaces;
 import java.util.List;
 import model.Category;
 
+/** Kontrak penyimpanan kategori. */
 public interface CategoryRepository {
     Category save(Category category);
 
@@ -10,6 +11,7 @@ public interface CategoryRepository {
 
     List<Category> findAll();
 
+    /** Jumlah transaksi yang memakai kategori tersebut. */
     int countTransactions(int categoryId);
 
     /**

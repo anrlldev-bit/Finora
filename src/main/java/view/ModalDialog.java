@@ -99,6 +99,7 @@ class ModalDialog extends JDialog {
         }
     }
 
+    /** Membuat dialog dapat digeser dengan menarik judulnya. */
     private void draggable(Component handle) {
         MouseAdapter drag = new MouseAdapter() {
             private Point from;
@@ -163,6 +164,7 @@ class ModalDialog extends JDialog {
         present();
     }
 
+    /** Menampilkan pesan error di dalam dialog tanpa menghapus isian. */
     private void showError(String text) {
         error.putClientProperty("html.disable", null);
         error.setText("<html><body style='width:280px'>" + escape(text) + "</body></html>");
@@ -234,6 +236,7 @@ class ModalDialog extends JDialog {
         dialog.present();
     }
 
+    /** Dialog konfirmasi; bernilai true jika pengguna menyetujui. */
     static boolean confirm(Component parent, String title, String text, String yes) {
         ModalDialog dialog = new ModalDialog(parent, title);
         dialog.note(text);

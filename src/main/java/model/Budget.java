@@ -26,6 +26,7 @@ public class Budget {
         setLimit(limit);
     }
 
+    /** Kunci unik anggaran: gabungan bulan dan kategori. */
     public static String key(YearMonth month, Category category) {
         return month + ":" + (category == null ? "ALL" : category.getId());
     }
@@ -38,10 +39,12 @@ public class Budget {
         return category == null;
     }
 
+    /** Sisa anggaran; bernilai negatif jika sudah terlampaui. */
     public BigDecimal remaining(BigDecimal spent) {
         return limit.subtract(spent);
     }
 
+    /** Persentase anggaran yang sudah terpakai. */
     public double usedPercent(BigDecimal spent) {
         return Money.percent(spent, limit);
     }
@@ -85,6 +88,7 @@ public class Budget {
         this.limit = Money.requirePositive(limit, "Budget limit");
     }
 
+    /** Tiga kondisi anggaran: aman, peringatan, dan terlampaui. */
     public enum BudgetStatus {
         SAFE("Safe"), WARNING("Warning"), EXCEEDED("Exceeded");
 

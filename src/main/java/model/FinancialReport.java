@@ -60,6 +60,7 @@ public class FinancialReport implements Exportable {
         return entries;
     }
 
+    /** Menyusun isi CSV: ringkasan, per kategori, daftar transaksi, lalu target tabungan. */
     @Override
     public String exportToCSV() {
         StringBuilder csv = new StringBuilder();
@@ -101,6 +102,7 @@ public class FinancialReport implements Exportable {
         return String.format(Locale.US, "%.1f", value);
     }
 
+    /** Menambahkan satu baris CSV yang dipisahkan koma. */
     private static void row(StringBuilder csv, String... cells) {
         for (int i = 0; i < cells.length; i++) {
             if (i > 0) {

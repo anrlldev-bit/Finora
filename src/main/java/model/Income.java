@@ -11,6 +11,7 @@ public class Income extends Transaction {
         return TYPE;
     }
 
+    /** Pemasukan bernilai positif (contoh polymorphism). */
     @Override
     public BigDecimal calculateBalanceImpact() {
         return getAmount();

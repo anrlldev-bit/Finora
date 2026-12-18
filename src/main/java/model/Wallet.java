@@ -19,6 +19,7 @@ public class Wallet implements FinancialCalculation {
         this.transactions = new ArrayList<>(transactions);
     }
 
+    /** Saldo: jumlah pengaruh semua transaksi. */
     @Override
     public BigDecimal calculateBalance() {
         BigDecimal balance = zero();
@@ -28,6 +29,7 @@ public class Wallet implements FinancialCalculation {
         return balance;
     }
 
+    /** Total dari pengaruh yang bernilai positif. */
     @Override
     public BigDecimal calculateTotalIncome() {
         BigDecimal total = zero();
@@ -37,6 +39,7 @@ public class Wallet implements FinancialCalculation {
         return total;
     }
 
+    /** Total dari pengaruh yang bernilai negatif, ditampilkan sebagai angka positif. */
     @Override
     public BigDecimal calculateTotalExpense() {
         BigDecimal total = zero();

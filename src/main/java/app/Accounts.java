@@ -31,10 +31,12 @@ public class Accounts implements AutoCloseable {
         return current;
     }
 
+    /** Bernilai true jika sudah ada minimal satu akun di komputer ini. */
     public boolean any() {
         return files().stream().anyMatch(file -> nameOf(file) != null);
     }
 
+    /** Mencari akun dengan nama tersebut lalu memeriksa kata sandinya. */
     public AppContext login(String name, char[] password) {
         if (name == null || name.isBlank()) {
             throw new ValidationException("Enter your name.");
@@ -58,6 +60,7 @@ public class Accounts implements AutoCloseable {
         throw new ValidationException("Wrong name or password.");
     }
 
+    /** Membuat akun baru; jika gagal, file database yang belum selesai dihapus kembali. */
     public AppContext register(String name, char[] password, char[] confirmation) {
         String wanted = name == null ? "" : name.trim();
         if (files().stream().anyMatch(file -> wanted.equalsIgnoreCase(nameOf(file)))) {
@@ -87,6 +90,7 @@ public class Accounts implements AutoCloseable {
         }
     }
 
+    /** Semua file database akun: file utama ditambah isi folder "accounts". */
     private List<Path> files() {
         List<Path> files = new ArrayList<>();
         files.add(primary);
@@ -100,6 +104,7 @@ public class Accounts implements AutoCloseable {
         return files;
     }
 
+    /** Nama file akun berikutnya yang belum dipakai. */
     private Path freeFile() {
         int number = 2;
         while (Files.exists(folder.resolve("account-" + number + ".db"))) {
@@ -116,6 +121,7 @@ public class Accounts implements AutoCloseable {
         }
     }
 
+    /** Menutup akun sebelumnya lalu menjadikan akun ini sebagai akun aktif. */
     private AppContext use(AppContext context) {
         current.close();
         current = context;

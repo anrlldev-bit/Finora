@@ -34,6 +34,7 @@ import view.Ui.Layouts;
 import view.Ui.PrimaryButton;
 import view.Ui.ToggleSwitch;
 
+/** Layar profil, tema, peringatan anggaran, keamanan, dan metode pembayaran. */
 class SettingsPanel extends BasePanel {
     private final JTextField name = new JTextField(20);
     private final FilterDropdown<Currency> currency = new FilterDropdown<>("currency",
@@ -231,6 +232,7 @@ class SettingsPanel extends BasePanel {
         fresh.confirmOverBudget.setSelected(confirmOverBudget.isSelected());
     }
 
+    /** Menyimpan preferensi; jendela dibangun ulang jika tema berubah. */
     private void savePreferences() {
         boolean themeChanged = dark.isSelected() != app.settings().user().isDarkMode();
         app.settings().savePreferences(name.getText(), (Currency) currency.getSelectedItem(),
@@ -271,6 +273,7 @@ class SettingsPanel extends BasePanel {
         });
     }
 
+    /** Menghapus metode pembayaran setelah dikonfirmasi. */
     private void deleteMethod(PaymentMethod method) {
         if (ModalDialog.confirm(this, "Delete payment method", "Delete \"" + method.getName() + "\"?",
                 "Delete")) {

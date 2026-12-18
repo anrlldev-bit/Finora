@@ -5,6 +5,7 @@ import interfaces.CategoryRepository;
 import java.util.List;
 import model.Category;
 
+/** Aturan pengelolaan kategori. */
 public class CategoryService {
     private final CategoryRepository repository;
 
@@ -39,6 +40,7 @@ public class CategoryService {
         return category;
     }
 
+    /** Jumlah transaksi yang memakai kategori ini. */
     public int usage(Category category) {
         return repository.countTransactions(category.getId());
     }

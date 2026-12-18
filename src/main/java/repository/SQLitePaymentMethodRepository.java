@@ -5,6 +5,7 @@ import interfaces.PaymentMethodRepository;
 import java.util.List;
 import model.PaymentMethod;
 
+/** Penyimpanan metode pembayaran di SQLite. */
 public class SQLitePaymentMethodRepository implements PaymentMethodRepository {
     private final DatabaseManager db;
 

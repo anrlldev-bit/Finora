@@ -6,6 +6,7 @@ import java.util.Optional;
 import model.Money.Currency;
 import model.User;
 
+/** Penyimpanan data pengguna di SQLite. */
 public class SQLiteUserRepository implements UserRepository {
     private final DatabaseManager db;
 

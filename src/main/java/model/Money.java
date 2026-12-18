@@ -17,6 +17,7 @@ public final class Money {
     private Money() {
     }
 
+    /** Memastikan nilai uang lebih dari nol, tidak terlalu besar, dan maksimal dua desimal. */
     public static BigDecimal requirePositive(BigDecimal value, String field) {
         if (value == null) {
             throw new ValidationException(field + " is required.");
@@ -33,10 +34,12 @@ public final class Money {
         return value.setScale(2, RoundingMode.UNNECESSARY);
     }
 
+    /** Mengubah nilai uang menjadi sen untuk disimpan di database. */
     public static long toCents(BigDecimal value) {
         return value.movePointRight(2).longValueExact();
     }
 
+    /** Mengubah sen dari database kembali menjadi nilai uang. */
     public static BigDecimal fromCents(long cents) {
         return BigDecimal.valueOf(cents, 2);
     }
@@ -73,6 +76,7 @@ public final class Money {
             this.minimumDecimals = minimumDecimals;
         }
 
+        /** Format tampilan lengkap dengan simbol mata uang dan pemisah ribuan. */
         public String format(BigDecimal value) {
             String sign = value.signum() < 0 ? "-" : "";
             return sign + symbol + number(value.abs(), true);

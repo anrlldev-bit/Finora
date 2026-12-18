@@ -8,6 +8,7 @@ import model.Budget;
 import model.Category;
 import model.Money;
 
+/** Penyimpanan anggaran di SQLite. */
 public class SQLiteBudgetRepository implements BudgetRepository {
     private final DatabaseManager db;
 

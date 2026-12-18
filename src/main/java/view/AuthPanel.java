@@ -147,6 +147,7 @@ class AuthPanel extends JPanel {
         });
     }
 
+    /** Tab pilihan antara masuk dan daftar. */
     private JPanel tabs(boolean signingUp) {
         JPanel tabs = new JPanel(new java.awt.GridLayout(1, 2, 4, 0)) {
             @Override

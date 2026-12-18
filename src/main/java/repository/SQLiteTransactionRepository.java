@@ -15,6 +15,7 @@ import model.Transaction.TransactionFactory;
 import model.Transaction.TransactionFilter;
 import model.Transaction;
 
+/** Penyimpanan transaksi di SQLite. */
 public class SQLiteTransactionRepository implements TransactionRepository {
     private static final String SELECT = """
             SELECT t.id, t.title, t.amount_cents, t.type, t.date, t.description,
@@ -61,6 +62,7 @@ public class SQLiteTransactionRepository implements TransactionRepository {
         return db.query(SELECT + " WHERE t.id = ?", this::map, id).stream().findFirst();
     }
 
+    /** Menyusun query sesuai filter; hanya kriteria yang diisi yang ditambahkan. */
     @Override
     public List<Transaction> find(TransactionFilter filter) {
         StringBuilder sql = new StringBuilder(SELECT).append(" WHERE 1 = 1");

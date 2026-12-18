@@ -59,6 +59,7 @@ public final class Theme {
     private Theme() {
     }
 
+    /** Memasang tema terang atau gelap beserta pengaturan komponen Swing. */
     public static void apply(boolean darkMode) {
         dark = darkMode;
         FlatInterFont.install();
@@ -119,6 +120,7 @@ public final class Theme {
         return dark;
     }
 
+    /** Warna latar; setiap fungsi warna berikut mengikuti tema yang aktif. */
     public static Color background() {
         return dark ? new Color(0x101010) : new Color(0xF4F4F6);
     }
@@ -199,6 +201,7 @@ public final class Theme {
             };
         }
 
+        /** Menggambar ikon garis sesuai namanya. */
         private static void draw(Graphics2D g, String kind) {
             switch (kind) {
                 case "Dashboard" -> {

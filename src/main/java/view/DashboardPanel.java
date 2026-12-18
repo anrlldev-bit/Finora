@@ -43,6 +43,7 @@ import view.Ui.IconButton;
 import view.Ui.Layouts;
 import view.Ui.PrimaryButton;
 
+/** Layar utama: ringkasan, grafik, transaksi terbaru, dan aksi cepat. */
 class DashboardPanel extends BasePanel {
     private static final String BY_MONTH = "Selected month";
     private static final String CUSTOM = "Custom range";
@@ -88,6 +89,7 @@ class DashboardPanel extends BasePanel {
         return "Welcome back, " + app.settings().user().getName().split(" ")[0] + ".";
     }
 
+    /** Menerjemahkan pilihan periode menjadi filter tanggal. */
     private TransactionFilter selectedPeriod() {
         if (ALL_TIME.equals(period.getSelectedItem())) {
             return TransactionFilter.all();
@@ -107,6 +109,7 @@ class DashboardPanel extends BasePanel {
         TransactionDialog.open(this, app, null, type, this::changed);
     }
 
+    /** Membaca ulang data lalu menyusun seluruh isi dashboard. */
     @Override
     void refresh() {
         List<Transaction> shown = app.transactions().search(selectedPeriod());
@@ -134,6 +137,7 @@ class DashboardPanel extends BasePanel {
                 ? frame.month().format(MONTH) : (String) period.getSelectedItem();
     }
 
+    /** Empat kartu: saldo, pemasukan, pengeluaran, dan tabungan. */
     private JPanel summaryCards(Wallet wallet) {
         Summary s = app.reports().summary(frame.month());
         boolean byMonth = BY_MONTH.equals(period.getSelectedItem());

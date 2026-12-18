@@ -51,6 +51,7 @@ final class Ui {
     private Ui() {
     }
 
+    /** Label dengan ukuran, gaya, dan warna tertentu. */
     static JLabel label(String text, float size, int style, Color color) {
         JLabel label = new JLabel(text);
         label.setFont(Theme.font(style, size));
@@ -243,6 +244,7 @@ final class Ui {
             }
         }
 
+        /** Tata letak kolom dengan lebar berbobot. */
         private static final class Weighted extends Base {
             private final int stackBelow;
             private final int wrapColumns;
@@ -272,6 +274,7 @@ final class Ui {
             }
         }
 
+        /** Tata letak yang memindahkan kartu ke baris baru jika sempit. */
         private static final class Wrapping extends Base {
             private final int minWidth;
             private final int maxColumns;
@@ -473,6 +476,7 @@ final class Ui {
             setToolTipText(Math.round(this.percent) + "% progress");
         }
 
+        /** Animasi dimulai saat komponen ditampilkan. */
         @Override
         public void addNotify() {
             super.addNotify();
@@ -488,6 +492,7 @@ final class Ui {
             timer.start();
         }
 
+        /** Animasi dihentikan saat komponen dilepas agar timer tidak terus berjalan. */
         @Override
         public void removeNotify() {
             timer.stop();
@@ -532,6 +537,7 @@ final class Ui {
             popup.setName("calendar");
         }
 
+        /** Menampilkan popup kalender di bawah kolom. */
         private void openCalendar() {
             try {
                 shown = YearMonth.from(LocalDate.parse(getText().trim()));
@@ -589,6 +595,7 @@ final class Ui {
             fill();
         }
 
+        /** Kisi hari dalam satu bulan. */
         private JComponent days() {
             JPanel grid = new JPanel(new GridLayout(7, 7, 2, 2));
             grid.setOpaque(false);

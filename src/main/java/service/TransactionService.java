@@ -76,6 +76,7 @@ public class TransactionService {
         repository.delete(id);
     }
 
+    /** Mencari transaksi setelah memastikan rentang tanggalnya masuk akal. */
     public List<Transaction> search(TransactionFilter filter) {
         if (filter.from() != null && filter.to() != null && filter.from().isAfter(filter.to())) {
             throw new ValidationException("The start date is after the end date.");
@@ -96,6 +97,7 @@ public class TransactionService {
         return repository.find(TransactionFilter.all());
     }
 
+    /** Saldo seluruh waktu. */
     public BigDecimal totalBalance() {
         return new Wallet(findAll()).calculateBalance();
     }
@@ -108,6 +110,7 @@ public class TransactionService {
         private InputParser() {
         }
 
+        /** Membaca tanggal berformat YYYY-MM-DD; tanggal yang tidak ada ditolak. */
         public static LocalDate date(String text, String field) {
             if (text == null || text.isBlank()) {
                 throw new ValidationException(field + " is required (YYYY-MM-DD).");

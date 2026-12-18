@@ -5,6 +5,7 @@ import java.util.Optional;
 import model.Transaction.TransactionFilter;
 import model.Transaction;
 
+/** Kontrak penyimpanan transaksi; service hanya mengenal interface ini. */
 public interface TransactionRepository {
     Transaction save(Transaction transaction);
 

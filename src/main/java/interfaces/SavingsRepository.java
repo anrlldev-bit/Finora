@@ -5,6 +5,7 @@ import java.time.LocalDate;
 import java.util.List;
 import model.SavingsGoal;
 
+/** Kontrak penyimpanan target tabungan beserta setorannya. */
 public interface SavingsRepository {
     /**
      * Menyimpan target beserta setoran pertamanya (jika lebih dari nol) dalam satu transaksi

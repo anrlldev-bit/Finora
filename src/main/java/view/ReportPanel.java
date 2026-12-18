@@ -27,6 +27,7 @@ import view.Ui.FilterDropdown;
 import view.Ui.Layouts;
 import view.Ui.PrimaryButton;
 
+/** Layar laporan bulanan dengan grafik dan ekspor CSV. */
 class ReportPanel extends BasePanel {
     private final FilterDropdown<Month> month = new FilterDropdown<>("reportMonth",
             m -> m.getDisplayName(TextStyle.FULL, Locale.ENGLISH));
@@ -73,6 +74,7 @@ class ReportPanel extends BasePanel {
         }
     }
 
+    /** Membuat laporan bulan terpilih lalu menampilkannya. */
     @Override
     void refresh() {
         syncing = true;
@@ -158,6 +160,7 @@ class ReportPanel extends BasePanel {
         Ui.add(list, row, 0);
     }
 
+    /** Meminta lokasi file lalu menyimpan laporan sebagai CSV. */
     void export() {
         FinancialReport report = app.reports().monthlyReport(frame.month());
         File chosen = frame.askSaveFile(report.getExportFileName());

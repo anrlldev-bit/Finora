@@ -11,6 +11,7 @@ public class Expense extends Transaction {
         return TYPE;
     }
 
+    /** Pengeluaran bernilai negatif (contoh polymorphism). */
     @Override
     public BigDecimal calculateBalanceImpact() {
         return getAmount().negate();

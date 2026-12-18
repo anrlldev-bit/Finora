@@ -22,6 +22,7 @@ public class SettingsService {
         return users.load();
     }
 
+    /** Menyimpan semua preferensi pengguna sekaligus. */
     public void savePreferences(String name, Currency currency, boolean darkMode, int warningThreshold,
                                 boolean confirmOverBudget) {
         User user = users.load();
@@ -33,6 +34,7 @@ public class SettingsService {
         users.update(user);
     }
 
+    /** Membalik tema terang dan gelap, lalu menyimpannya. */
     public void toggleDarkMode() {
         User user = users.load();
         user.setDarkMode(!user.isDarkMode());
@@ -52,6 +54,7 @@ public class SettingsService {
         }
     }
 
+    /** Metode yang sudah dipakai, atau satu-satunya, tidak boleh dihapus. */
     public void deletePaymentMethod(PaymentMethod method) {
         if (methods.countTransactions(method.getId()) > 0) {
             throw new ValidationException("\"" + method.getName()

@@ -28,6 +28,7 @@ public class ReportService {
                           BigDecimal saved, BigDecimal previousSaved) {
     }
 
+    /** Total pemasukan dan pengeluaran satu bulan, dipakai grafik. */
     public record MonthTotal(YearMonth month, BigDecimal income, BigDecimal expense) {
     }
 
@@ -39,12 +40,14 @@ public class ReportService {
         this.savings = savings;
     }
 
+    /** Mengumpulkan transaksi dan target tabungan untuk laporan satu bulan. */
     public FinancialReport monthlyReport(YearMonth month) {
         return new FinancialReport(month,
                 transactions.find(TransactionFilter.between(month.atDay(1), month.atEndOfMonth())),
                 savings.findAll());
     }
 
+    /** Membandingkan bulan yang dipilih dengan bulan sebelumnya. */
     public Summary summary(YearMonth month) {
         List<MonthTotal> two = monthlyTotals(month, 2);
         LocalDate end = month.atEndOfMonth();
@@ -55,6 +58,7 @@ public class ReportService {
                 savings.totalSavedUpTo(end), savings.totalSavedUpTo(previousEnd));
     }
 
+    /** Saldo dari seluruh transaksi sampai tanggal tersebut. */
     private BigDecimal balanceUpTo(LocalDate date) {
         return new Wallet(transactions.find(TransactionFilter.between(null, date))).calculateBalance();
     }

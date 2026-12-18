@@ -5,6 +5,7 @@ import interfaces.CategoryRepository;
 import java.util.List;
 import model.Category;
 
+/** Penyimpanan kategori di SQLite. */
 public class SQLiteCategoryRepository implements CategoryRepository {
     private final DatabaseManager db;
 
@@ -38,6 +39,7 @@ public class SQLiteCategoryRepository implements CategoryRepository {
         return (int) db.count("SELECT COUNT(*) FROM transactions WHERE category_id = ?", categoryId);
     }
 
+    /** Memindahkan transaksi (jika ada pengganti) lalu menghapus kategori sekaligus. */
     @Override
     public void delete(int categoryId, Integer replacementId) {
         db.inTransaction(() -> {

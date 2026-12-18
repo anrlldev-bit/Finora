@@ -46,6 +46,7 @@ public class BudgetService {
         return budgets.save(new Budget(0, month, category, parse(limitText)));
     }
 
+    /** Mengubah batas anggaran yang sudah ada. */
     public void updateLimit(Budget budget, String limitText) {
         budget.setLimit(parse(limitText));
         budgets.update(budget);
@@ -94,6 +95,7 @@ public class BudgetService {
         return new Overview(allocated, spent, allocated.subtract(spent));
     }
 
+    /** Ringkasan anggaran: dialokasikan, terpakai, dan sisa. */
     public record Overview(BigDecimal allocated, BigDecimal spent, BigDecimal remaining) {
     }
 
@@ -137,6 +139,7 @@ public class BudgetService {
         return users.load().getCurrency().parse(limitText, "Budget limit");
     }
 
+    /** Pengeluaran yang dihitung untuk satu anggaran: semua, atau per kategori. */
     private static BigDecimal spent(Budget budget, List<Transaction> list) {
         Wallet wallet = new Wallet(list);
         return budget.isOverall() ? wallet.calculateTotalExpense()
@@ -168,6 +171,7 @@ public class BudgetService {
             this.savings = savings;
         }
 
+        /** Mengumpulkan peringatan anggaran serta target yang terlambat atau hampir jatuh tempo. */
         public List<Notice> notices(YearMonth month, LocalDate today) {
             List<Notice> notices = new ArrayList<>();
             for (BudgetProgress p : budgets.alerts(month)) {

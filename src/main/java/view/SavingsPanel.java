@@ -19,6 +19,7 @@ import view.Ui.EmptyState;
 import view.Ui.Layouts;
 import view.Ui.PrimaryButton;
 
+/** Layar target tabungan. */
 class SavingsPanel extends BasePanel {
     private final JPanel body = holder();
 
@@ -75,6 +76,7 @@ class SavingsPanel extends BasePanel {
         replace(body, sections);
     }
 
+    /** Dialog tambah (existing null) atau ubah target. */
     void goalDialog(SavingsGoal existing) {
         ModalDialog dialog = new ModalDialog(this, existing == null ? "New savings goal" : "Edit goal");
         var currency = app.settings().user().getCurrency();
@@ -112,6 +114,7 @@ class SavingsPanel extends BasePanel {
         });
     }
 
+    /** Dialog untuk menambah setoran ke target. */
     private void contribute(SavingsGoal goal) {
         ModalDialog dialog = new ModalDialog(this, "Contribute to " + goal.getName());
         JTextField amount = new JTextField(18);

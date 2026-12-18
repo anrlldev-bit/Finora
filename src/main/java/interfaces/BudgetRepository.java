@@ -4,6 +4,7 @@ import java.time.YearMonth;
 import java.util.List;
 import model.Budget;
 
+/** Kontrak penyimpanan anggaran. */
 public interface BudgetRepository {
     Budget save(Budget budget);
 
